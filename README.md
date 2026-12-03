@@ -89,9 +89,11 @@ the two versioned schemas, dispatching on `recipe_version`.
 
 ## Recipes
 
-43 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
+53 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
 upstream's directory layout, plus one new NVFP4 recipe, two llama.cpp ones, one
-embeddings one and three Inkling 2 Mini ones on SGLang.
+embeddings one, three Inkling 2 Mini ones on SGLang, and ten written and run
+on a two-Spark cluster (two base checkpoints and eight refusal-abliterated
+ones).
 "Engines" is what the recipe declares, not what has been proven on hardware.
 
 | Path | Name | Model | Engines | Topology |
@@ -110,31 +112,41 @@ embeddings one and three Inkling 2 Mini ones on SGLang.
 | `diffusion-gemma-bf16.yaml` | Diffusion-Gemma-BF16 | google/diffusiongemma-26B-A4B-it | vllm | solo |
 | `diffusion-gemma-nvfp4-thinking.yaml` | Diffusion-Gemma-NVFP4-Thinking | nvidia/diffusiongemma-26B-A4B-it-NVFP4 | vllm | solo |
 | `diffusion-gemma-nvfp4.yaml` | Diffusion-Gemma-NVFP4 | nvidia/diffusiongemma-26B-A4B-it-NVFP4 | vllm | solo |
+| `gemma4-12b-abliterated-nvfp4.yaml` | Gemma4-12B-Abliterated-NVFP4 (AEON-7) | AEON-7/Gemma-4-12B-it-AEON-Abliterated-K4-NVFP4 | vllm | solo |
+| `gemma4-12b-nvfp4-unsloth.yaml` | Gemma4-12B-NVFP4 (Unsloth) | unsloth/gemma-4-12b-it-NVFP4 | vllm | solo |
 | `gemma4-26b-a4b-nvfp4.yaml` | Gemma4-26B-A4B-NVFP4 | nvidia/Gemma-4-26B-A4B-NVFP4 | vllm | solo |
+| `gemma4-26b-a4b-uncensored-nvfp4.yaml` | Gemma4-26B-A4B-Uncensored-NVFP4 (AEON-7) | AEON-7/Gemma-4-26B-A4B-it-Uncensored-NVFP4 | vllm | solo |
 | `gemma4-26b-a4b.yaml` | Gemma4-26B-A4B | google/gemma-4-26B-A4B-it | vllm, **sglang** | any |
 | `glm-4.7-flash-awq.yaml` | GLM-4.7-Flash-AWQ | cyankiwi/GLM-4.7-Flash-AWQ-4bit | vllm, **sglang** | any |
+| `glm-5.3-flash-uncensored-nvfp4.yaml` | GLM-5.3-Flash-Uncensored-NVFP4 | dealignai/GLM-5.3-Flash-UNCENSORED-NVFP4 | vllm | cluster |
 | `inkling-2-mini-uncensored.yaml` | Inkling-2-Mini-Uncensored | OpenUncensored/Inkling-2-Mini-Uncensored | **sglang** | solo |
 | `inkling-2-mini.yaml` | Inkling-2-Mini | thinkingmachines/Inkling-2-Mini | **sglang** | solo |
 | `inkling-small-nvfp4.yaml` | Inkling-Small-NVFP4 | thinkingmachines/Inkling-Small-NVFP4 | vllm | cluster |
 | `minimax-m2-awq.yaml` | MiniMax-M2-AWQ | QuantTrio/MiniMax-M2-AWQ | vllm, **sglang** | cluster |
 | `minimax-m2.5-awq.yaml` | MiniMax-M2.5-AWQ | cyankiwi/MiniMax-M2.5-AWQ-4bit | vllm | cluster |
 | `minimax-m2.7-awq.yaml` | MiniMax-M2.7-AWQ | cyankiwi/MiniMax-M2.7-AWQ-4bit | vllm | cluster |
+| `minimax-m2.7-uncensored-awq.yaml` | MiniMax-M2.7-Uncensored-AWQ | alonsoko/MiniMax-M2.7-BF16-ultra-uncensored-heretic-AWQ-W4A16 | vllm | cluster |
 | `nemotron-3-nano-nvfp4.yaml` | Nemotron-3-Nano-NVFP4 | nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4 | vllm | solo |
 | `nemotron-3-super-nvfp4.yaml` | Nemotron-3-Super-NVFP4-CUTLASS-Optimized | nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-NVFP4 | vllm | any |
 | `nemotron-3.5-lightning.yaml` | NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4 | nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4 | vllm | any |
+| `nemotron-3.5-super-vl-nvfp4-abliterated.yaml` | Nemotron-3.5-Super-VL-NVFP4-Abliterated | armin1/Nemotron-3.5-Super-VL-120B-A12B-NVFP4-abliterated | vllm | cluster |
+| `nemotron-3.5-super-vl-nvfp4.yaml` | Nemotron-3.5-Super-VL-NVFP4 | nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4 | vllm | cluster |
 | `openai-gpt-oss-120b.yaml` | OpenAI-GPT-OSS-120B | openai/gpt-oss-120b | vllm | solo |
+| `qwen2.5-0.5b-instruct-gguf.yaml` | Qwen2.5-0.5B-Instruct (GGUF, llama.cpp) | Qwen/Qwen2.5-0.5B-Instruct-GGUF | **llama-cpp** | solo |
 | `qwen3-coder-next-fp8.yaml` | Qwen3-Coder-Next-FP8 | Qwen/Qwen3-Coder-Next-FP8 | vllm | any |
 | `qwen3-coder-next-int4-autoround.yaml` | Qwen3-Coder-Next-int4-Autoround | Intel/Qwen3-Coder-Next-int4-AutoRound | vllm | solo |
-| `qwen2.5-0.5b-instruct-gguf.yaml` | Qwen2.5-0.5B-Instruct (GGUF, llama.cpp) | Qwen/Qwen2.5-0.5B-Instruct-GGUF | **llama-cpp** | solo |
 | `qwen3-embedding-4b.yaml` | Qwen3-Embedding-4B (**serves embedding**) | Qwen/Qwen3-Embedding-4B | vllm | solo |
+| `qwen3.5-122b-abliterated-nvfp4.yaml` | Qwen3.5-122B-Abliterated-NVFP4 | w341e/Qwen3.5-122B-A10B-abliterated-NVFP4 | vllm | cluster |
 | `qwen3.5-122b-fp8.yaml` | Qwen3.5-122B-FP8 | Qwen/Qwen3.5-122B-A10B-FP8 | vllm | cluster |
 | `qwen3.5-122b-int4-autoround.yaml` | Qwen3.5-122B-INT4-Autoround | Intel/Qwen3.5-122B-A10B-int4-AutoRound | vllm | any |
 | `qwen3.5-35b-a3b-fp8.yaml` | Qwen35-35B-A3B | Qwen/Qwen3.5-35B-A3B-FP8 | vllm | any |
+| `qwen3.5-397b-heretic-int4-autoround.yaml` | Qwen3.5-397B-Heretic-INT4-Autoround | happypatrick/Qwen3.5-397B-A17B-heretic-int4-AutoRound | vllm | cluster |
 | `qwen3.5-397b-int4-autoround.yaml` | Qwen3.5-397B-INT4-Autoround | Intel/Qwen3.5-397B-A17B-int4-AutoRound | vllm | cluster |
 | `qwen3.6-35b-a3b-fp8-dflash.yaml` | Qwen36-35B-A3B | Qwen/Qwen3.6-35B-A3B-FP8 | vllm | any |
 | `qwen3.6-35b-a3b-fp8.yaml` | Qwen36-35B-A3B | Qwen/Qwen3.6-35B-A3B-FP8 | vllm | any |
 | `qwen3.6-35b-a3b-nvfp4-no-mtp.yaml` | Qwen3.6-35B-A3B-NVFP4-Marlin-No-MTP | nvidia/Qwen3.6-35B-A3B-NVFP4 | vllm | any |
 | `qwen3.6-35b-a3b-nvfp4.yaml` | Qwen3.6-35B-A3B-NVFP4-Marlin | nvidia/Qwen3.6-35B-A3B-NVFP4 | vllm | any |
+| `qwen3.8-27b-abliterated-nvfp4-dflash2.yaml` | Qwen3.8-27B-Abliterated-NVFP4-DFlash2 | sakamakismile/Huihui-Qwen3.8-27B-abliterated-NVFP4 | vllm | any |
 | `qwen3.8-27b-nvfp4-dflash2.yaml` | Qwen3.8-27B-NVFP4-DFlash2 | RadixArk/Qwen3.8-27B-NVFP4 | vllm | any |
 | `qwen3.8-27b-nvfp4-unsloth.yaml` | Qwen3.8-27B-NVFP4 (Unsloth) | unsloth/Qwen3.8-27B-NVFP4 | vllm | any |
 | `step-3.7-flash-fp8.yaml` | Step-3.7-Flash-FP8 | stepfun-ai/Step-3.7-Flash-FP8 | vllm | cluster |
@@ -193,11 +205,12 @@ from vLLM).
 - `--distributed-executor-backend ray` is dropped everywhere. Spark Pulse
   never uses Ray and its vLLM engine strips the flag; each affected recipe
   says so.
-- Two recipes (`qwen3.5-397b-int4-autoround.yaml` and `step-3.7-flash-fp8.yaml`)
-  set `gpu_memory_utilization: 108`. That is **GiB**, not a fraction: they use
-  the `gpu-mem-util-gb` mod, which replaces the flag with
-  `--gpu-memory-utilization-gb`. It cannot live in `params`, where the value
-  means a 0–1 fraction on every engine, so it stays literal in the vLLM args.
+- `step-3.7-flash-fp8.yaml` sets `gpu_memory_utilization: 108`. That is
+  **GiB**, not a fraction: it uses the `gpu-mem-util-gb` mod, which replaces
+  the flag with `--gpu-memory-utilization-gb`. It cannot live in `params`,
+  where the value means a 0–1 fraction on every engine, so it stays literal in
+  the vLLM args. `qwen3.5-397b-int4-autoround.yaml` did the same until the mod
+  stopped applying to the current vLLM image; the recipe says what replaced it.
 - `deepseek-v4-flash-0731.yaml` sets `max_model_len: auto`, which is not a
   number, so `--max-model-len auto` also stays in the vLLM args.
 

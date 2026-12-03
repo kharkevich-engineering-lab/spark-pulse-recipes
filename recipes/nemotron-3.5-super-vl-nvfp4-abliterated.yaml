@@ -1,0 +1,53 @@
+# New recipe, not an upstream import.
+# https://huggingface.co/armin1/Nemotron-3.5-Super-VL-120B-A12B-NVFP4-abliterated
+# The same serving shape as nemotron-3.5-super-vl-nvfp4.yaml.
+recipe_version: "2"
+name: Nemotron-3.5-Super-VL-NVFP4-Abliterated
+model: armin1/Nemotron-3.5-Super-VL-120B-A12B-NVFP4-abliterated
+description: >-
+  armin1's refusal-abliterated Nemotron 3.5 Super VL 120B-A12B in NVFP4, about
+  70 GiB of weights, at tp=2 on two DGX Sparks with a 256k context and image
+  input.
+
+engine: vllm
+
+constraints:
+  solo_only: false
+  cluster_only: true
+
+params:
+  port: 8000
+  host: 0.0.0.0
+  tensor_parallel: 2
+  gpu_memory_utilization: 0.8
+  max_model_len: 262144
+  max_num_seqs: 8
+
+engines:
+  vllm:
+    image: vllm-node
+    env:
+      VLLM_FLASHINFER_ALLREDUCE_BACKEND: "trtllm"
+      VLLM_ALLOW_LONG_MAX_MODEL_LEN: "1"
+    args: >-
+      --kv-cache-memory-bytes 16G --skip-mm-profiling --kv-cache-dtype fp8
+      --moe-backend cutlass --trust-remote-code --enable-prefix-caching
+      --enable-auto-tool-choice --tool-call-parser qwen3_coder
+      --reasoning-parser nemotron_v3 --mamba_ssm_cache_dtype float32
+      --attention-backend TRITON_ATTN
+      --limit-mm-per-prompt '{{"image":4,"video":0,"audio":0}}'
+  # vLLM only: CUTLASS NVFP4 MoE kernels and the mamba cache controls.
+
+# Run on two DGX Sparks, spark-pulse 2.5.0, vLLM 0.34.0rc1.dev1160 image, 2026-12-02:
+# 29 tok/s single stream, 49 GiB left per node; text, tool calls, reasoning and
+# image input working. Whether it refuses less than the base model was not
+# measured.
+# --trust-remote-code runs the repository's scripts. On 2026-12-02 all eight
+# of them were byte-identical to the ones in NVIDIA's repository; compare them
+# again before trusting a later revision.
+# --skip-mm-profiling and a fixed --kv-cache-memory-bytes are deliberate: on a
+# GB10 vLLM otherwise profiles the vision encoder at its maximum feature size
+# during start-up and takes all of the node's unified memory, whatever
+# gpu_memory_utilization says (seen on the bf16 Qwen3.8-27B and on the
+# two-node Gemma 4 31B recipe, which hung both nodes).
+# Only image input was tried, so video and audio are off.

@@ -1,0 +1,48 @@
+# New recipe, not an upstream import.
+# https://huggingface.co/dealignai/GLM-5.3-Flash-UNCENSORED-NVFP4
+recipe_version: "2"
+name: GLM-5.3-Flash-Uncensored-NVFP4
+model: dealignai/GLM-5.3-Flash-UNCENSORED-NVFP4
+description: >-
+  dealignai's uncensored GLM-5.3-Flash in NVFP4, about 181 GiB of weights, at
+  tp=2 on two DGX Sparks with a 256k context and image input, on the stock
+  vLLM image.
+
+engine: vllm
+
+constraints:
+  solo_only: false
+  cluster_only: true
+
+params:
+  port: 8000
+  host: 0.0.0.0
+  tensor_parallel: 2
+  gpu_memory_utilization: 0.85
+  max_model_len: 262144
+  max_num_batched_tokens: 4096
+  max_num_seqs: 2
+
+engines:
+  vllm:
+    image: vllm-node
+    env:
+      VLLM_USE_RUST_FRONTEND: "1"
+    args: >-
+      --kv-cache-memory-bytes 4G --skip-mm-profiling --kv-cache-dtype fp8
+      --enable-prefix-caching --reasoning-parser glm45 --tool-call-parser glm47
+      --enable-auto-tool-choice
+      --limit-mm-per-prompt '{{"image":4,"video":0,"audio":0}}'
+  # vLLM only: vLLM's Rust frontend and a fixed KV cache size.
+
+# Run on two DGX Sparks, spark-pulse 2.5.0, vLLM 0.34.0rc1.dev1160 image, 2026-12-02:
+# 18 tok/s single stream, 13 GiB left per node; text, tool calls, reasoning and
+# image input working, including eight 1024x1024 images four at a time, twice
+# in a row. Whether it refuses less than the base model was not measured.
+#   - The stock image, not vllm-node-b12x: the B12X loader rejects this
+#     checkpoint (an assertion on the shapes of the linear-attention weights).
+#   - VLLM_USE_RUST_FRONTEND=1 is required for image input: without it vLLM
+#     answers "GLM-5.3-Flash multimodal preprocessing requires the Rust
+#     frontend".
+#   - 4G of KV cache is about 600,000 tokens here. 12G left 3 GiB on a node.
+# Only image input was tried, so video and audio are off.

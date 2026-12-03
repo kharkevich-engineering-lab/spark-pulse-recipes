@@ -1,0 +1,42 @@
+# New recipe, not an upstream import.
+# https://huggingface.co/w341e/Qwen3.5-122B-A10B-abliterated-NVFP4
+recipe_version: "2"
+name: Qwen3.5-122B-Abliterated-NVFP4
+model: w341e/Qwen3.5-122B-A10B-abliterated-NVFP4
+description: >-
+  w341e's refusal-abliterated Qwen3.5-122B-A10B in NVFP4, about 71 GiB of
+  weights, at tp=2 on two DGX Sparks with a 256k context. Text only: the
+  checkpoint ships no vision weights.
+
+engine: vllm
+
+constraints:
+  solo_only: false
+  cluster_only: true
+
+params:
+  port: 8000
+  host: 0.0.0.0
+  tensor_parallel: 2
+  gpu_memory_utilization: 0.8
+  max_model_len: 262144
+  max_num_batched_tokens: 8192
+
+engines:
+  vllm:
+    image: vllm-node
+    args: >-
+      --kv-cache-memory-bytes 24G --skip-mm-profiling --enable-prefix-caching
+      --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3
+      --limit-mm-per-prompt '{{"image":0,"video":0,"audio":0}}'
+  # vLLM only: a fixed KV cache size and vLLM's parsers.
+
+# Run on two DGX Sparks, spark-pulse 2.5.0, vLLM 0.34.0rc1.dev1160 image, 2026-12-02:
+# 27 tok/s single stream, 40 GiB left per node; text, tool calls and reasoning
+# working. On a 109-task suite of ours it passed 61 of the 88 tasks that need
+# no image input. Whether it refuses less than the base model was not measured.
+# The model card asks for a patch to vLLM (vllm_patches/ in the repository) to
+# load a text-only checkpoint of a multimodal architecture. It is not applied
+# here: turning every multimodal input off and skipping multimodal profiling
+# was enough. The checkpoint's own chat template is used, so there is no
+# fix-qwen3.5-chat-template mod.

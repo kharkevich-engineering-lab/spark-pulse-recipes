@@ -6,7 +6,8 @@
 # (recipes/qwen3.8-27b-nvfp4-dflash2.yaml, which serves RadixArk's quant of the
 # same base model), and from section 1.5 of spark-pulse's native-runtime plan.
 # Where a setting is a judgement call rather than a documented one, the comment
-# next to it says so. Nothing here has been run on a Spark.
+# next to it says so. Run on a Spark on 2026-12-02, with the changes noted at
+# the bottom of this file.
 #
 # What the checkpoint actually is:
 #   - Qwen3_5ForConditionalGeneration, model_type qwen3_5: a *dense* 27B with a
@@ -63,32 +64,25 @@ engines:
   vllm:
     image: vllm-node
     args: >-
-      --trust-remote-code --kv-cache-dtype fp8 --enable-chunked-prefill
-      --async-scheduling --enable-prefix-caching --load-format instanttensor
+      --kv-cache-memory-bytes 48G --skip-mm-profiling --kv-cache-dtype fp8
+      --enable-chunked-prefill --async-scheduling --enable-prefix-caching
       --reasoning-parser qwen3 --tool-call-parser qwen3_xml
       --enable-auto-tool-choice
+      --limit-mm-per-prompt '{{"image":4,"video":0,"audio":0}}'
   # No SGLang block, on the model card's own evidence: "It also works with
   # SGLang, but only with the MAIN version, because the lm_head is FP8 rather
-  # than 4-bit." The spark-pulse sglang engine pins
-  # lmsysorg/sglang:v0.5.10.post1-cu130, which is a release, not main, so an
-  # sglang block here would claim something the upstream author explicitly
-  # says does not hold on a released SGLang.
+  # than 4-bit." The spark-pulse sglang engine pins a release, not main.
 
-# Deliberately NOT set, and why:
-#
-#   - No --speculative-config, even though the repo ships model_mtp.safetensors
-#     and the card advertises MTP. Upstream's verified speculative path for
-#     Qwen3.8-27B is the separate z-lab/Qwen3.8-27B-DFlash2 draft against
-#     RadixArk's quant, not this repo's in-tree MTP head, and vLLM's mtp method
-#     for qwen3_5 on sm_121 is untested here. Add it once someone has run it.
-#   - No --moe-backend. This is a dense model; the flag would be meaningless.
-#   - No vision flags. The card recommends raising video_preprocessor_config's
-#     longest_edge for hour-scale video, which is a change to the downloaded
-#     checkpoint rather than a serve flag, so it is left to the operator.
-#   - Sampling defaults (thinking: temperature 1.0 / top_p 0.95 / top_k 20;
-#     instruct: 0.7 / 0.80 / 20 with presence_penalty 1.5) are per-request
-#     values, not serve flags, so they are documented here rather than pinned.
-#
-# --load-format instanttensor mirrors upstream's Qwen3.8-27B-NVFP4 recipe. If
-# the Spark image's loader rejects this mixed-precision compressed-tensors
-# layout, --load-format auto is the safe fallback.
+# Run on one of two DGX Sparks, spark-pulse 2.5.0, vLLM 0.34.0rc1.dev1160 image, 2026-12-02:
+# 11 tok/s single stream (a dense model reads all ~22 GiB of weights per token,
+# so this is the memory-bandwidth ceiling, not a tuning problem), 30 GiB left
+# on the node, text, tool calls and image input all working.
+#   - --skip-mm-profiling and a fixed --kv-cache-memory-bytes replace relying
+#     on gpu_memory_utilization: profiling the vision encoder at maximum
+#     feature size during start-up takes all of a GB10's unified memory (seen
+#     on the bf16 Qwen3.8-27B recipe at 0.85 and at 0.6).
+#   - --load-format instanttensor and --trust-remote-code were not in the
+#     configuration that ran and are dropped.
+#   - No --speculative-config: for a draft model see
+#     qwen3.8-27b-nvfp4-dflash2.yaml, which reached 35 tok/s on one node.
+# Only image input was tried, so video and audio are off.

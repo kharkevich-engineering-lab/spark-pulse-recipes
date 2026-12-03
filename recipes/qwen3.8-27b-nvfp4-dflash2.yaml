@@ -5,7 +5,7 @@ name: Qwen3.8-27B-NVFP4-DFlash2
 model: RadixArk/Qwen3.8-27B-NVFP4
 description: >-
   Qwen3.8-27B in RadixArk's NVFP4 quantisation with the z-lab DFlash2 draft
-  model, a 256k context and an FP8 KV cache. The draft is sharded to the same
+  model, a 256k context and an FP8 KV cache of a fixed size. The draft is sharded to the same
   tensor-parallel degree as the target, so the {tensor_parallel} placeholder
   appears inside the speculative config.
 
@@ -28,13 +28,30 @@ engines:
   vllm:
     image: vllm-node
     args: >-
-      --trust-remote-code --kv-cache-dtype fp8 --enable-chunked-prefill
-      --async-scheduling --enable-prefix-caching
+      --kv-cache-memory-bytes 14G --skip-mm-profiling --kv-cache-dtype fp8
+      --enable-chunked-prefill --async-scheduling --enable-prefix-caching
       --speculative-config '{{"method":"dflash","model":"z-lab/Qwen3.8-27B-DFlash2","num_speculative_tokens":8,"draft_tensor_parallel_size":{tensor_parallel}}}'
-      --load-format instanttensor --reasoning-parser qwen3
-      --tool-call-parser qwen3_xml --enable-auto-tool-choice
-  # vLLM only: instanttensor loading and a DFlash2 --speculative-config.
+      --reasoning-parser qwen3 --tool-call-parser qwen3_xml --enable-auto-tool-choice
+      --limit-mm-per-prompt '{{"image":4,"video":0,"audio":0}}'
+  # vLLM only: a DFlash2 --speculative-config.
 
 # num_speculative_tokens is vLLM-specific and is inlined into the args;
 # {tensor_parallel} is kept as a placeholder because it is a neutral param and
 # must track whatever the deploy request sets.
+#
+# Run on two DGX Sparks, spark-pulse 2.5.0, vLLM 0.34.0rc1.dev1160 image, 2026-12-02:
+#   - tp=1 on one Spark: 35 tok/s single stream, 31 GiB left on the node.
+#   - tp=2 on two: 47 tok/s, 63 GiB left per node (that run used 24G).
+# Two flags are what make it start at all on a GB10:
+#   - --skip-mm-profiling: without it vLLM profiles the vision encoder at its
+#     maximum feature size during start-up and takes every byte of the node's
+#     unified memory, whatever gpu_memory_utilization says. Seen on the bf16
+#     Qwen3.8-27B recipe (1 GiB left, twice, at 0.85 and at 0.6).
+#   - --kv-cache-memory-bytes: with the draft model vLLM pads the KV layout
+#     ("Add 11 padding layers, may waste at most 220.00% KV cache memory"), so
+#     the real allocation is two to three times the figure. 48G ran a node
+#     out of memory; 14G is 360,448 tokens at tp=1, enough for one request at
+#     the full 262,144 window.
+# Dropped against upstream: --load-format instanttensor and
+# --trust-remote-code, neither of which was in the configuration that ran.
+# Only image input was tried, so video and audio are off.

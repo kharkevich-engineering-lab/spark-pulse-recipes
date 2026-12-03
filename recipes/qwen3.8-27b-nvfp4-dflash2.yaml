@@ -32,7 +32,7 @@ engines:
       --enable-chunked-prefill --async-scheduling --enable-prefix-caching
       --speculative-config '{{"method":"dflash","model":"z-lab/Qwen3.8-27B-DFlash2","num_speculative_tokens":8,"draft_tensor_parallel_size":{tensor_parallel}}}'
       --reasoning-parser qwen3 --tool-call-parser qwen3_xml --enable-auto-tool-choice
-      --limit-mm-per-prompt '{{"image":4,"video":0,"audio":0}}'
+      --limit-mm-per-prompt '{{"image":4,"video":1,"audio":0}}'
   # vLLM only: a DFlash2 --speculative-config.
 
 # num_speculative_tokens is vLLM-specific and is inlined into the args;
@@ -54,4 +54,6 @@ engines:
 #     the full 262,144 window.
 # Dropped against upstream: --load-format instanttensor and
 # --trust-remote-code, neither of which was in the configuration that ran.
-# Only image input was tried, so video and audio are off.
+# Image and video input were checked on 2026-12-03. Shapes, colours and a
+# three-scene clip came back right; digits in a picture did not ("SPARK 7391"
+# was read as 7301 at tp=1 and as 731 at tp=2). Audio was not tried and is off.

@@ -45,4 +45,7 @@ engines:
 #     answers "GLM-5.3-Flash multimodal preprocessing requires the Rust
 #     frontend".
 #   - 4G of KV cache is about 600,000 tokens here. 12G left 3 GiB on a node.
-# Only image input was tried, so video and audio are off.
+# Video stays off: on the stock image a video_url fails with "media decoder
+# unavailable: ffmpeg frame selection failed: ffmpeg executable not found".
+# With the ffmpeg package added to the image the same request works (checked
+# 2026-12-03). Audio was not tried.

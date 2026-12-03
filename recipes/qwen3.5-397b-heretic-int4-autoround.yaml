@@ -42,5 +42,8 @@ engines:
 
 # Run on two DGX Sparks, spark-pulse 2.5.0, vLLM 0.34.0rc1.dev1160 image, 2026-12-02:
 # ready in about six minutes, 31 tok/s single stream, two requests at once,
-# 6 GiB left on each node. Start it on idle nodes only. Whether it refuses less
-# than the base model was not measured.
+# 6 GiB left on each node. Start it on idle nodes only. Image and video input
+# work. On a 109-task suite of ours it passed 85, against 99 for the base
+# checkpoint in qwen3.5-397b-int4-autoround.yaml; the gap is in the hard coding
+# and maths tasks. Whether it refuses less than the base model was not
+# measured.

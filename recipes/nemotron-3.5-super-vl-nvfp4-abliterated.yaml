@@ -35,7 +35,7 @@ engines:
       --enable-auto-tool-choice --tool-call-parser qwen3_coder
       --reasoning-parser nemotron_v3 --mamba_ssm_cache_dtype float32
       --attention-backend TRITON_ATTN
-      --limit-mm-per-prompt '{{"image":4,"video":0,"audio":0}}'
+      --limit-mm-per-prompt '{{"image":4,"video":1,"audio":0}}'
   # vLLM only: CUTLASS NVFP4 MoE kernels and the mamba cache controls.
 
 # Run on two DGX Sparks, spark-pulse 2.5.0, vLLM 0.34.0rc1.dev1160 image, 2026-12-02:
@@ -50,4 +50,5 @@ engines:
 # during start-up and takes all of the node's unified memory, whatever
 # gpu_memory_utilization says (seen on the bf16 Qwen3.8-27B and on the
 # two-node Gemma 4 31B recipe, which hung both nodes).
-# Only image input was tried, so video and audio are off.
+# Image and video input were checked on 2026-12-03 (colours, text and shapes in a
+# picture; a three-scene clip). Audio was not tried and is off.

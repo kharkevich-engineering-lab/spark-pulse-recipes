@@ -5,8 +5,8 @@ name: Qwen3.5-122B-Abliterated-NVFP4
 model: w341e/Qwen3.5-122B-A10B-abliterated-NVFP4
 description: >-
   w341e's refusal-abliterated Qwen3.5-122B-A10B in NVFP4, about 71 GiB of
-  weights, at tp=2 on two DGX Sparks with a 256k context. Text only: the
-  checkpoint ships no vision weights.
+  weights, at tp=2 on two DGX Sparks with a 256k context, image and video
+  input.
 
 engine: vllm
 
@@ -28,15 +28,17 @@ engines:
     args: >-
       --kv-cache-memory-bytes 24G --skip-mm-profiling --enable-prefix-caching
       --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3
-      --limit-mm-per-prompt '{{"image":0,"video":0,"audio":0}}'
+      --limit-mm-per-prompt '{{"image":4,"video":1,"audio":0}}'
   # vLLM only: a fixed KV cache size and vLLM's parsers.
 
 # Run on two DGX Sparks, spark-pulse 2.5.0, vLLM 0.34.0rc1.dev1160 image, 2026-12-02:
 # 27 tok/s single stream, 40 GiB left per node; text, tool calls and reasoning
 # working. On a 109-task suite of ours it passed 61 of the 88 tasks that need
-# no image input. Whether it refuses less than the base model was not measured.
+# no image input (run with images off). Image and video input were checked
+# on 2026-12-03 and work: colours, text and shapes in a picture, a three-scene
+# clip. Whether it refuses less than the base model was not measured.
 # The model card asks for a patch to vLLM (vllm_patches/ in the repository) to
 # load a text-only checkpoint of a multimodal architecture. It is not applied
-# here: turning every multimodal input off and skipping multimodal profiling
-# was enough. The checkpoint's own chat template is used, so there is no
+# here, and was not needed: with multimodal profiling skipped the checkpoint
+# loads and answers about pictures and video as well. The checkpoint's own chat template is used, so there is no
 # fix-qwen3.5-chat-template mod.

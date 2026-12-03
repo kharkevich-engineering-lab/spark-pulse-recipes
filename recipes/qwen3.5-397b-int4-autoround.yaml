@@ -42,7 +42,8 @@ engines:
 
 # Run on two DGX Sparks, spark-pulse 2.5.0, vLLM 0.34.0rc1.dev1160 image, 2026-12-02:
 # ready in about six minutes, 27 tok/s single stream, two requests at once,
-# 5-6 GiB left on each node. Start it on idle nodes only: a download filling
+# 5-6 GiB left on each node. Image and video input work (checked 2026-12-03),
+# and it passed 99 of 109 tasks of a suite of ours. Start it on idle nodes only: a download filling
 # the page cache was enough to fail the start-up memory check.
 #
 # Changed against upstream, each after a failed start:

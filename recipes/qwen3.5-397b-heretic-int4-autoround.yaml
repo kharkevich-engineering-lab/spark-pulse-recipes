@@ -1,0 +1,49 @@
+# New recipe, not an upstream import.
+# https://huggingface.co/happypatrick/Qwen3.5-397B-A17B-heretic-int4-AutoRound
+# The same serving shape as qwen3.5-397b-int4-autoround.yaml: see that file for
+# why each flag is what it is.
+recipe_version: "2"
+name: Qwen3.5-397B-Heretic-INT4-Autoround
+model: happypatrick/Qwen3.5-397B-A17B-heretic-int4-AutoRound
+description: >-
+  happypatrick's INT4-AutoRound of the refusal-abliterated ("heretic")
+  Qwen3.5-397B-A17B at tp=2 on two DGX Sparks with a 256k context.
+  Experimental: it leaves about 6 GiB free on each node.
+
+engine: vllm
+
+constraints:
+  solo_only: false
+  cluster_only: true
+
+params:
+  port: 8000
+  host: 0.0.0.0
+  tensor_parallel: 2
+  gpu_memory_utilization: 0.885
+  max_model_len: 262144
+  max_num_batched_tokens: 4176
+  max_num_seqs: 2
+
+engines:
+  vllm:
+    image: vllm-node
+    mods:
+      - mods/fix-qwen3.5-chat-template
+      - mods/drop-caches
+    env:
+      VLLM_MARLIN_USE_ATOMIC_ADD: "1"
+      VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS: "0"
+    args: >-
+      --kv-cache-dtype fp8 --kv-cache-memory-bytes 2415919104 --skip-mm-profiling
+      --enable-prefix-caching --enable-auto-tool-choice --tool-call-parser qwen3_xml
+      --reasoning-parser qwen3 --trust-remote-code --chat-template unsloth.jinja
+  # vLLM only: two vLLM mods and a fixed KV cache size.
+
+# Run on two DGX Sparks, spark-pulse 2.5.0, vLLM 0.34.0rc1.dev1160 image, 2026-12-02:
+# ready in about six minutes, 31 tok/s single stream, two requests at once,
+# 6 GiB left on each node. Start it on idle nodes only. Image and video input
+# work. On a 109-task suite of ours it passed 85, against 99 for the base
+# checkpoint in qwen3.5-397b-int4-autoround.yaml; the gap is in the hard coding
+# and maths tasks. Whether it refuses less than the base model was not
+# measured.

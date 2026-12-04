@@ -7,9 +7,8 @@ name: Qwen3.5-397B-INT4-Autoround
 model: Intel/Qwen3.5-397B-A17B-int4-AutoRound
 description: >-
   Qwen3.5-397B-A17B in Intel INT4-AutoRound squeezed onto two Sparks at tp=2
-  with a 256k context. Experimental: it budgets GPU memory in GiB through the
-  gpu-mem-util-gb mod, preallocates a fixed KV cache, and drops the page cache
-  before loading.
+  with a 256k context. Experimental: it preallocates a fixed KV cache, drops
+  the page cache while loading, and leaves about 5 GiB free on each node.
 
 engine: vllm
 
@@ -23,6 +22,7 @@ params:
   tensor_parallel: 2
   max_model_len: 262144
   max_num_batched_tokens: 4176
+  gpu_memory_utilization: 0.885
   max_num_seqs: 2
 
 engines:
@@ -30,25 +30,35 @@ engines:
     image: vllm-node
     mods:
       - mods/fix-qwen3.5-chat-template
-      - mods/gpu-mem-util-gb
-      - mods/kv-cache-prealloc-cleanup
       - mods/drop-caches
     env:
       VLLM_MARLIN_USE_ATOMIC_ADD: "1"
       VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS: "0"
     args: >-
-      --kv-cache-dtype fp8 --gpu-memory-utilization-gb 108
-      --kv-cache-memory-bytes 2415919104 --enable-prefix-caching
-      --enable-auto-tool-choice --tool-call-parser qwen3_xml
+      --kv-cache-dtype fp8 --kv-cache-memory-bytes 2415919104 --skip-mm-profiling
+      --enable-prefix-caching --enable-auto-tool-choice --tool-call-parser qwen3_xml
       --reasoning-parser qwen3 --trust-remote-code --chat-template unsloth.jinja
-      --load-format instanttensor
-  # vLLM only: four vLLM mods, instanttensor loading and the GiB memory budget.
+  # vLLM only: two vLLM mods and a fixed KV cache size.
 
-# Upstream's gpu_memory_utilization default is 108 — that is GiB, not a
-# fraction, because mods/gpu-mem-util-gb replaces the flag with
-# --gpu-memory-utilization-gb. It therefore cannot live in the engine-neutral
-# params (which mean a 0-1 fraction on every engine) and stays literal in the
-# vLLM args, together with kv_cache_memory_bytes.
+# Run on two DGX Sparks, spark-pulse 2.5.0, vLLM 0.34.0rc1.dev1160 image, 2026-12-02:
+# ready in about six minutes, 27 tok/s single stream, two requests at once,
+# 5-6 GiB left on each node. Image and video input work (checked 2026-12-03),
+# and it passed 99 of 109 tasks of a suite of ours. Start it on idle nodes only: a download filling
+# the page cache was enough to fail the start-up memory check.
+#
+# Changed against upstream, each after a failed start:
+#   - mods/gpu-mem-util-gb is gone. It no longer applies to this vLLM ("Could
+#     not find expected source anchor for CacheConfig.gpu_memory_utilization_gb
+#     field"), and it is not needed: with --kv-cache-memory-bytes vLLM sizes
+#     the KV cache from that figure. mods/kv-cache-prealloc-cleanup went with
+#     it, since its second half only exists to reconcile the two flags.
+#   - gpu_memory_utilization is back to a fraction and is a neutral param.
+#     It still gates the start: 0.92 (the default) wanted 111.95 GiB free and
+#     found 111.24; 0.885 is what fits.
+#   - --load-format instanttensor is gone: its last buffer did not fit
+#     ("buffer_size (2034237440 B) exceeds device memory budget"), at 0.88 and
+#     at 0.885 alike. The default loader takes the weights in.
+#   - --skip-mm-profiling is added, as on every vision checkpoint here.
 #
 # Upstream also passes --distributed-executor-backend ray; the vLLM engine
 # strips it, so it is not carried over.

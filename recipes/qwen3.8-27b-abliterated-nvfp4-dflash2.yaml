@@ -1,0 +1,49 @@
+# New recipe, not an upstream import.
+# https://huggingface.co/sakamakismile/Huihui-Qwen3.8-27B-abliterated-NVFP4
+# The same serving shape as qwen3.8-27b-nvfp4-dflash2.yaml: see that file for
+# why the KV cache is a fixed size and what the draft model does to it.
+recipe_version: "2"
+name: Qwen3.8-27B-Abliterated-NVFP4-DFlash2
+model: sakamakismile/Huihui-Qwen3.8-27B-abliterated-NVFP4
+description: >-
+  huihui-ai's refusal-abliterated Qwen3.8-27B in NVFP4 (sakamakismile's
+  quantisation) with the z-lab DFlash2 draft model, a 256k context and an FP8
+  KV cache of a fixed size. tp=1 on a solo Spark, tp=2 in a cluster (the
+  default below).
+
+engine: vllm
+
+constraints:
+  solo_only: false
+  cluster_only: false
+
+params:
+  port: 8000
+  host: 0.0.0.0
+  tensor_parallel: 2
+  gpu_memory_utilization: 0.7
+  max_model_len: 262144
+  max_num_batched_tokens: 16384
+  max_num_seqs: 8
+
+engines:
+  vllm:
+    image: vllm-node
+    args: >-
+      --kv-cache-memory-bytes 14G --skip-mm-profiling --kv-cache-dtype fp8
+      --enable-chunked-prefill --async-scheduling --enable-prefix-caching
+      --speculative-config '{{"method":"dflash","model":"z-lab/Qwen3.8-27B-DFlash2","num_speculative_tokens":8,"draft_tensor_parallel_size":{tensor_parallel}}}'
+      --reasoning-parser qwen3 --tool-call-parser qwen3_xml --enable-auto-tool-choice
+      --limit-mm-per-prompt '{{"image":4,"video":1,"audio":0}}'
+  # vLLM only: a DFlash2 --speculative-config.
+
+# Run on two DGX Sparks, spark-pulse 2.5.0, vLLM 0.34.0rc1.dev1160 image, 2026-12-02:
+#   - tp=1 on one Spark: 34 tok/s single stream, 69 GiB left on the node.
+#   - tp=2 on two: 70 tok/s, 68 GiB left per node (that run used 24G).
+# Text, tool calls, reasoning and image input working, including eight
+# 1024x1024 images four at a time. The draft model was trained on the base
+# Qwen3.8-27B; it sped this checkpoint up no less than the base one. Whether
+# it refuses less than the base model was not measured.
+# Image and video input were checked on 2026-12-03. Shapes, colours and a
+# three-scene clip came back right; digits in a picture did not ("SPARK 7391"
+# was read as 7301 at tp=1 and as 731 at tp=2). Audio was not tried and is off.

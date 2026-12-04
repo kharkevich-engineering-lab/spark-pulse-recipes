@@ -89,16 +89,19 @@ the two versioned schemas, dispatching on `recipe_version`.
 
 ## Recipes
 
-53 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
+58 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
 upstream's directory layout, plus one new NVFP4 recipe, two llama.cpp ones, one
-embeddings one, three Inkling 2 Mini ones on SGLang, and ten written and run
-on a two-Spark cluster (two base checkpoints and eight refusal-abliterated
-ones).
+embeddings one, three Inkling 2 Mini ones on SGLang, eleven written and run
+on a two-Spark cluster (three base checkpoints and eight refusal-abliterated
+ones), and four for Qwen4-35B-A3B on the vLLM project's Qwen4 image (one node
+and two; the stock checkpoint and an uncensored one).
 "Engines" is what the recipe declares, not what has been proven on hardware.
 
 | Path | Name | Model | Engines | Topology |
 |---|---|---|---|---|
 | `2x-spark-cluster/inkling-2-mini-uncensored-tp2.yaml` | Inkling-2-Mini-Uncensored (TP=2) | OpenUncensored/Inkling-2-Mini-Uncensored | **sglang** | cluster, min 2 |
+| `2x-spark-cluster/qwen4-35b-a3b-nvfp4-tp2.yaml` | Qwen4-35B-A3B-NVFP4 (TP=2) | local-inference-lab/Qwen4-35B-A3B-NVFP4 | vllm | cluster, min 2 |
+| `2x-spark-cluster/qwen4-35b-a3b-uncensored-nvfp4-tp2.yaml` | Qwen4-35B-A3B-Uncensored-NVFP4 (TP=2) (dealignai) | dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4 | vllm | cluster, min 2 |
 | `3x-spark-cluster/qwen3.5-397b-int4-autoround.yaml` | Qwen3.5-397B-INT4-Autoround (PP=3) | Intel/Qwen3.5-397B-A17B-int4-AutoRound | vllm | cluster, min 3 |
 | `4x-spark-cluster/minimax-m2.5.yaml` | MiniMax-M2.5 | MiniMaxAI/MiniMax-M2.5 | vllm | cluster, min 4 |
 | `4x-spark-cluster/nemotron-3-ultra-nvfp4.yaml` | Nemotron-3-Ultra-NVFP4 | nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-NVFP4 | vllm | cluster, min 4 |
@@ -150,6 +153,8 @@ ones).
 | `qwen3.8-27b-abliterated-nvfp4-dflash2.yaml` | Qwen3.8-27B-Abliterated-NVFP4-DFlash2 | sakamakismile/Huihui-Qwen3.8-27B-abliterated-NVFP4 | vllm | any |
 | `qwen3.8-27b-nvfp4-dflash2.yaml` | Qwen3.8-27B-NVFP4-DFlash2 | RadixArk/Qwen3.8-27B-NVFP4 | vllm | any |
 | `qwen3.8-27b-nvfp4-unsloth.yaml` | Qwen3.8-27B-NVFP4 (Unsloth) | unsloth/Qwen3.8-27B-NVFP4 | vllm | any |
+| `qwen4-35b-a3b-nvfp4.yaml` | Qwen4-35B-A3B-NVFP4 | local-inference-lab/Qwen4-35B-A3B-NVFP4 | vllm | solo |
+| `qwen4-35b-a3b-uncensored-nvfp4.yaml` | Qwen4-35B-A3B-Uncensored-NVFP4 (dealignai) | dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4 | vllm | solo |
 | `step-3.7-flash-fp8.yaml` | Step-3.7-Flash-FP8 | stepfun-ai/Step-3.7-Flash-FP8 | vllm | cluster |
 | `step-3.7-flash-nvfp4.yaml` | Step-3.7-Flash-NVFP4 | stepfun-ai/Step-3.7-Flash-NVFP4 | vllm | cluster |
 

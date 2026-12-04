@@ -115,6 +115,7 @@ ones).
 | `gemma4-12b-abliterated-nvfp4.yaml` | Gemma4-12B-Abliterated-NVFP4 (AEON-7) | AEON-7/Gemma-4-12B-it-AEON-Abliterated-K4-NVFP4 | vllm | solo |
 | `gemma4-12b-nvfp4-unsloth.yaml` | Gemma4-12B-NVFP4 (Unsloth) | unsloth/gemma-4-12b-it-NVFP4 | vllm | solo |
 | `gemma4-26b-a4b-nvfp4.yaml` | Gemma4-26B-A4B-NVFP4 | nvidia/Gemma-4-26B-A4B-NVFP4 | vllm | solo |
+| `gemma4-26b-a4b-nvfp4-nodraft.yaml` | Gemma4-26B-A4B-NVFP4 (no draft model, fixed KV) | nvidia/Gemma-4-26B-A4B-NVFP4 | vllm | solo |
 | `gemma4-26b-a4b-uncensored-nvfp4.yaml` | Gemma4-26B-A4B-Uncensored-NVFP4 (AEON-7) | AEON-7/Gemma-4-26B-A4B-it-Uncensored-NVFP4 | vllm | solo |
 | `gemma4-26b-a4b.yaml` | Gemma4-26B-A4B | google/gemma-4-26B-A4B-it | vllm, **sglang** | any |
 | `glm-4.7-flash-awq.yaml` | GLM-4.7-Flash-AWQ | cyankiwi/GLM-4.7-Flash-AWQ-4bit | vllm, **sglang** | any |

@@ -1,18 +1,19 @@
 # New recipe, not an upstream import.
 # https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4
 # Flags follow nemotron-3-super-nvfp4.yaml (same family, same quantisation).
+# tp=2 on two Sparks is the default below; tp=1 on one Spark also runs.
 recipe_version: "2"
 name: Nemotron-3.5-Super-VL-NVFP4
 model: nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4
 description: >-
-  Nemotron 3.5 Super VL 120B-A12B in NVFP4, about 70 GiB of weights, at tp=2
-  on two DGX Sparks with a 256k context and image input.
+  Nemotron 3.5 Super VL 120B-A12B in NVFP4, about 70 GiB of weights, with a
+  256k context and image input: tp=2 on two DGX Sparks, or tp=1 on one.
 
 engine: vllm
 
 constraints:
   solo_only: false
-  cluster_only: true
+  cluster_only: false
 
 params:
   port: 8000
@@ -41,6 +42,12 @@ engines:
 # 33 tok/s single stream (Nemotron 3 Super gave 24 on the same pair), 45 GiB
 # left per node; text, tool calls, reasoning and image input working,
 # including eight 1024x1024 images four at a time.
+# One node (tp=1), same image, 2026-12-05, one request each: 20 tok/s on a long
+# Russian text, 20 on a long English one, 19 on code; ready after 210 s,
+# 23 GiB left on the node; tool call working.
+# Two nodes the same day with the same requests: 29, 29 and 29
+# tok/s, 54 GiB left per node.
+# Image and video input were not re-checked at tp=1.
 # --trust-remote-code runs the repository's own scripts (the config and the
 # image processor): vLLM has the model class but not the config class.
 # --skip-mm-profiling and a fixed --kv-cache-memory-bytes are deliberate: on a

@@ -1,19 +1,20 @@
 # New recipe, not an upstream import.
 # https://huggingface.co/armin1/Nemotron-3.5-Super-VL-120B-A12B-NVFP4-abliterated
-# The same serving shape as nemotron-3.5-super-vl-nvfp4.yaml.
+# The same serving shape as nemotron-3.5-super-vl-nvfp4.yaml: tp=2 on two
+# Sparks by default, tp=1 on one Spark also runs.
 recipe_version: "2"
 name: Nemotron-3.5-Super-VL-NVFP4-Abliterated
 model: armin1/Nemotron-3.5-Super-VL-120B-A12B-NVFP4-abliterated
 description: >-
   armin1's refusal-abliterated Nemotron 3.5 Super VL 120B-A12B in NVFP4, about
-  70 GiB of weights, at tp=2 on two DGX Sparks with a 256k context and image
-  input.
+  70 GiB of weights, with a 256k context and image input: tp=2 on two DGX
+  Sparks, or tp=1 on one.
 
 engine: vllm
 
 constraints:
   solo_only: false
-  cluster_only: true
+  cluster_only: false
 
 params:
   port: 8000
@@ -42,6 +43,12 @@ engines:
 # 29 tok/s single stream, 49 GiB left per node; text, tool calls, reasoning and
 # image input working. Whether it refuses less than the base model was not
 # measured.
+# One node (tp=1), same image, 2026-12-05, one request each: 19 tok/s on a long
+# Russian text, 20 on a long English one, 19 on code; ready after 170 s,
+# 24 GiB left on the node; tool call working.
+# Two nodes the same day with the same requests: 30, 30 and 29
+# tok/s.
+# Image and video input were not re-checked at tp=1.
 # --trust-remote-code runs the repository's scripts. On 2026-12-02 all eight
 # of them were byte-identical to the ones in NVIDIA's repository; compare them
 # again before trusting a later revision.

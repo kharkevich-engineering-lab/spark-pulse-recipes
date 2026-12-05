@@ -1,0 +1,65 @@
+# New recipe, not an upstream import.
+# https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4
+recipe_version: "2"
+name: Qwen4-35B-A3B-Uncensored-NVFP4 (dealignai)
+model: dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4
+description: >-
+  dealignai's uncensored Qwen4-35B-A3B, quantised by them after the edit, with the routed experts in NVFP4 and the n-gram table in FP8
+  (about 44.4 GiB), on one DGX Spark with a 256k context, image and video
+  input and the model's own MTP draft head.
+
+# The engine variant is part of the recipe because the model needs the vLLM
+# project's Qwen4 image rather than the stock vLLM one.
+engine: vllm/qwen4
+
+constraints:
+  solo_only: true
+  cluster_only: false
+
+params:
+  port: 8000
+  host: 0.0.0.0
+  tensor_parallel: 1
+  gpu_memory_utilization: 0.75
+  max_model_len: 262144
+  max_num_batched_tokens: 8192
+  max_num_seqs: 8
+
+engines:
+  vllm:
+    env:
+      VLLM_USE_RUST_FRONTEND: "1"
+      VLLM_ENGINE_READY_TIMEOUT_S: "1800"
+    args: >-
+      --quantization modelopt_mixed --trust-remote-code --kv-cache-memory-bytes 32G
+      --skip-mm-profiling --enable-prefix-caching --disable-flashinfer-autotune
+      --kv-cache-dtype fp8 --attention-config.indexer_kv_dtype fp8
+      --enable-auto-tool-choice --tool-call-parser qwen4 --reasoning-parser qwen4
+      --speculative-config '{{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}}'
+  # vLLM only: the Qwen4 image, a fixed KV cache size and vLLM's parsers.
+
+# Flags, and where each comes from:
+#   - --quantization modelopt_mixed, the Rust front end, the qwen4 parsers and
+#     the MTP speculative config are the checkpoint card's own vLLM command.
+#   - --kv-cache-dtype fp8 and the FP8 indexer: the image's NVFP4 attention
+#     kernels do not cover the GB10 (vLLM recipe PR 71760 for DGX Spark says
+#     the same), so the KV cache stays FP8.
+#   - --skip-mm-profiling and a fixed --kv-cache-memory-bytes: as for every
+#     vision model on a GB10 in this repo, so start-up cannot take all of the
+#     node's unified memory.
+#   - VLLM_ENGINE_READY_TIMEOUT_S: PR 71760 reports starts of up to 739 s on a
+#     Spark when the page cache still holds a just-downloaded checkpoint.
+# Needs the vllm/qwen4 engine variant (the vLLM project's vllm/vllm-openai:qwen4
+# image: no vLLM release has the Qwen4 MoE model class yet).
+#
+# Run on one of two DGX Sparks, spark-pulse 2.5.0, vllm/vllm-openai:qwen4
+# (arm64), 2026-12-04, single stream: 37 to 40 tok/s on long answers, about 57 on short ones;
+# ready 100 to 120 s after the start; about 24 GiB left on the node.
+# Text, tool calls, image input (colours at four sizes, text in a picture,
+# shapes) and video input (a three-scene clip) working. Audio is not an input
+# of this model: the server answers "`audio` input is not supported by this
+# model".
+# The window is 262,144 here because one node has little memory to spare; the
+# two-node recipe, 2x-spark-cluster/qwen4-35b-a3b-uncensored-nvfp4-tp2.yaml, serves the
+# model's full 1,048,576.
+# The same serving shape as the stock checkpoint's recipe, qwen4-35b-a3b-nvfp4.yaml.

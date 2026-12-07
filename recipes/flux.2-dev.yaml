@@ -1,0 +1,75 @@
+# New recipe, not an upstream import. `serves: image`: see flux.2-klein-4b.yaml
+# for what the field does and what it needs — a spark-pulse that reads an
+# engine's `capabilities.serves`, and an engine index that carries
+# `sglang-diffusion` and `vllm-omni`. An older spark-pulse refuses the recipe
+# on every engine, which is the right failure.
+#
+# https://huggingface.co/black-forest-labs/FLUX.2-dev
+# FLUX.2 dev in BF16: text to image and image editing. One Hugging Face
+# repository in diffusers layout, 106 GB of weights.
+#
+# THIS RECIPE TAKES THE WHOLE NODE. 111.6 GB of GPU memory on a GB10 left
+# about 4 GB free on the machine. Nothing else can run beside it, and the
+# margin is thin. If the NVFP4 build will do, use flux.2-dev-nvfp4.yaml:
+# 27 GB, and faster.
+#
+# LICENCE AND ACCESS. This is not an open model.
+#   - FLUX Non-Commercial License v2.1 (LICENSE.txt in the repository).
+#     Non-commercial use of the model; the licence lets the pictures it makes
+#     be used for any purpose. Read it before serving this to anyone.
+#   - The repository is gated: the licence has to be accepted on the model's
+#     Hugging Face page with the account whose token spark-pulse is
+#     configured with, or the download is refused.
+recipe_version: "2"
+name: FLUX.2-dev
+model: black-forest-labs/FLUX.2-dev
+description: >-
+  FLUX.2 dev in BF16 on one DGX Spark with vLLM-Omni, through the OpenAI
+  images API: text to image and image editing. A 1024x1024 picture at 20
+  steps in about 74 s warm. It takes the whole node: about 112 GB of GPU
+  memory, about 4 GB left free, ready in about six minutes. Gated repository,
+  FLUX Non-Commercial License.
+
+serves: image
+
+engine: vllm-omni
+
+constraints:
+  solo_only: true
+  cluster_only: false
+
+params:
+  # Host and port only: the engine maps nothing else. See
+  # flux.2-klein-4b.yaml.
+  port: 8000
+  host: 0.0.0.0
+
+engines:
+  vllm-omni:
+    # `--omni` and `--log-stats` are the engine spec's, not this recipe's.
+    # The name clients send as `model` is the repository id.
+    args: --served-model-name black-forest-labs/FLUX.2-dev
+  # No sglang-diffusion block, and do not add one: BF16 FLUX.2 dev does not
+  # fit on one node with SGLang Diffusion 1.0.0. Two attempts, the second
+  # with --performance-mode memory, both ran the node down to 3 GiB available
+  # while loading and were stopped there. On that engine use the NVFP4
+  # repository.
+
+# Run on one DGX Spark, spark-pulse 2.6.1, 2026-12-07, one run and three warm
+# requests, 1024x1024, with `"num_inference_steps": 20` in the request; every
+# picture was looked at.
+# spark-pulse could not yet label a run as image, so the same launch was made
+# with the engine as a local index entry, the recipe without `serves`,
+# `--omni --log-stats` in the recipe's args and a different served name.
+#   - vllm-omni (vllm/vllm-omni:v0.34.0): ready about 6 minutes after the
+#     start, 74 s a picture, 111.6 GB of GPU memory, about 4 GB left on the
+#     node. An edit at the default steps took 351 s and did what it was
+#     asked.
+#
+# spark-pulse waits 900 s for readiness by default
+# (deploy_ready_timeout_seconds); six minutes is inside that, on a node with
+# nothing else on it.
+#
+# No memory figure and no mods, for the reasons flux.2-klein-4b.yaml gives:
+# the run is measured rather than claimed, and the page cache has to be
+# dropped before a start that follows a download.

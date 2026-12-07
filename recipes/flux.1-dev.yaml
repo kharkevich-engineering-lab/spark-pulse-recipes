@@ -1,0 +1,75 @@
+# New recipe, not an upstream import. `serves: image`: see flux.2-klein-4b.yaml
+# for what the field does and what it needs — a spark-pulse that reads an
+# engine's `capabilities.serves`, and an engine index that carries
+# `sglang-diffusion` and `vllm-omni`. An older spark-pulse refuses the recipe
+# on every engine, which is the right failure.
+#
+# https://huggingface.co/black-forest-labs/FLUX.1-dev
+# Text to image; it does not edit. One Hugging Face repository in diffusers
+# layout, BF16.
+#
+# LICENCE AND ACCESS. This is not an open model.
+#   - FLUX.1 [dev] Non-Commercial License v1.1.1 (LICENSE.md in the
+#     repository). Non-commercial use only; read it before serving this to
+#     anyone.
+#   - The repository is gated: the licence has to be accepted on the model's
+#     Hugging Face page with the account whose token spark-pulse is
+#     configured with, or the download is refused.
+recipe_version: "2"
+name: FLUX.1-dev
+model: black-forest-labs/FLUX.1-dev
+description: >-
+  FLUX.1 dev in BF16 on one DGX Spark, through the OpenAI images API: text to
+  image only. A 1024x1024 picture at 20 steps in 22 to 25 s warm on either
+  engine, in about 24 GB of GPU memory on SGLang Diffusion or 37 GB on
+  vLLM-Omni. On vLLM-Omni the request must carry guidance_scale. Gated
+  repository, FLUX.1 [dev] Non-Commercial License.
+
+serves: image
+
+# SGLang Diffusion by default: the same speed in two thirds of the memory, a
+# correct picture without an extra request field, and a 400 for an edit the
+# model cannot do.
+engine: sglang-diffusion
+
+constraints:
+  solo_only: true
+  cluster_only: false
+
+params:
+  # Host and port only: neither engine maps anything else. See
+  # flux.2-klein-4b.yaml.
+  port: 8000
+  host: 0.0.0.0
+
+engines:
+  sglang-diffusion:
+    # The name clients send as `model`: the repository id, on both engines.
+    #
+    # The server's default step count is higher than 20: a picture then takes
+    # 57 to 60 s. The measured requests carried `"num_inference_steps": 20`.
+    args: --served-model-name black-forest-labs/FLUX.1-dev
+  vllm-omni:
+    # `--omni` and `--log-stats` are the engine spec's, not this recipe's.
+    #
+    # THE REQUEST MUST CARRY `guidance_scale`. Without it this server returns
+    # a degraded picture, with no error. `"guidance_scale": 3.5` gives the
+    # same picture as SGLang Diffusion. It is the client's to send, on every
+    # request; a server-side way to set it was not looked for.
+    args: --served-model-name black-forest-labs/FLUX.1-dev
+
+# Run on one DGX Spark, spark-pulse 2.6.1, 2026-12-07, one run per engine and
+# three warm requests each, 1024x1024, 20 steps; every picture was looked at.
+# spark-pulse could not yet label a run as image, so the same launches were
+# made with the engines as local index entries, the recipe without `serves`,
+# `--omni --log-stats` in the vllm-omni args and a different served name.
+#   - sglang-diffusion (lmsysorg/sglang:v1.0.0-cu130): ready 102 s after the
+#     start, 22 to 25 s a picture at 20 steps (57 to 60 s at the default
+#     steps), 24.0 GB of GPU memory. /v1/images/edits answers 400.
+#   - vllm-omni (vllm/vllm-omni:v0.34.0): ready in 35 s, 22 to 25 s a picture
+#     at 20 steps, 37.0 GB. Degraded without `guidance_scale`, correct with
+#     3.5.
+#
+# No memory figure and no mods, for the reasons flux.2-klein-4b.yaml gives:
+# the run is measured rather than claimed, and the page cache has to be
+# dropped before a start that follows a download.

@@ -1,0 +1,58 @@
+# New recipe, not an upstream import. `serves: image`: see flux.2-klein-4b.yaml
+# for what the field does and what it needs — a spark-pulse that reads an
+# engine's `capabilities.serves`, and an engine index that carries
+# `sglang-diffusion` and `vllm-omni`. An older spark-pulse refuses the recipe
+# on every engine, which is the right failure.
+#
+# https://huggingface.co/Qwen/Qwen-Image-2512 (Apache-2.0).
+# Text to image, measured here at 20 steps, so a picture is tens of seconds.
+# It does not edit. One Hugging Face repository in diffusers layout, BF16.
+recipe_version: "2"
+name: Qwen-Image-2512
+model: Qwen/Qwen-Image-2512
+description: >-
+  Qwen-Image-2512 in BF16 on one DGX Spark, through the OpenAI images API:
+  text to image only, Apache-2.0. A 1024x1024 picture at 20 steps in 44 to
+  48 s warm and about 42 GB of GPU memory on SGLang Diffusion, or 22 to 25 s
+  and about 60 GB on vLLM-Omni.
+
+serves: image
+
+# SGLang Diffusion by default, for the memory: 42 GB against 60 leaves room
+# for a chat model on the same node. vLLM-Omni was twice as fast here, but
+# the two were not given the same sampler settings beyond the step count, so
+# that is two measurements and not a comparison.
+engine: sglang-diffusion
+
+constraints:
+  solo_only: true
+  cluster_only: false
+
+params:
+  # Host and port only: neither engine maps anything else. See
+  # flux.2-klein-4b.yaml.
+  port: 8000
+  host: 0.0.0.0
+
+engines:
+  sglang-diffusion:
+    # The name clients send as `model`: the repository id, on both engines.
+    args: --served-model-name Qwen/Qwen-Image-2512
+  vllm-omni:
+    # `--omni` and `--log-stats` are the engine spec's, not this recipe's.
+    args: --served-model-name Qwen/Qwen-Image-2512
+
+# Run on one DGX Spark, spark-pulse 2.6.1, 2026-12-07, one run per engine and
+# three warm requests each, 1024x1024, with `"num_inference_steps": 20` in the
+# request. spark-pulse could not yet label a run as image, so the same
+# launches were made with the two engines as local index entries, the recipe
+# without `serves`, `--omni --log-stats` in the vllm-omni args and a different
+# served name.
+#   - sglang-diffusion (lmsysorg/sglang:v1.0.0-cu130): ready 140 s after the
+#     start, 44 to 48 s a picture, 42.3 GB of GPU memory.
+#   - vllm-omni (vllm/vllm-omni:v0.34.0): ready in 156 s, 22 to 25 s a
+#     picture, 59.7 GB.
+#
+# No memory figure and no mods, for the reasons flux.2-klein-4b.yaml gives:
+# the run is measured rather than claimed, and the page cache has to be
+# dropped before a start that follows a download.

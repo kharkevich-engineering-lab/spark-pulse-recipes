@@ -1,0 +1,88 @@
+# New recipe, not an upstream import. One of the first three that serve
+# pictures: `serves: image` makes spark-pulse refuse the recipe on every engine
+# whose spec does not claim image, keep the run out of the benchmarks
+# (llama-benchy drives chat completions) and offer an images request rather
+# than a chat completion as the run's example.
+#
+# It needs two things that are newer than the recipe format: a spark-pulse that
+# reads an engine's `capabilities.serves`, and an engine index that carries
+# `sglang-diffusion` and `vllm-omni`. An older spark-pulse refuses the recipe
+# on every engine, which is the right failure.
+#
+# https://huggingface.co/black-forest-labs/FLUX.2-klein-4B (Apache-2.0).
+# The 4B FLUX.2 klein: text to image and image editing in one checkpoint,
+# four steps. One Hugging Face repository in diffusers layout,
+# BF16, which is all either engine is handed: the model is named exactly as a
+# chat checkpoint is, and the catalogue, the download and the replication
+# treat it the same way.
+recipe_version: "2"
+name: FLUX.2-klein-4B
+model: black-forest-labs/FLUX.2-klein-4B
+description: >-
+  FLUX.2 klein 4B in BF16 on one DGX Spark, through the OpenAI images API:
+  text to image and image editing in four steps, Apache-2.0. A 1024x1024
+  picture in about 2 s warm and about 10 GB of GPU memory on SGLang Diffusion;
+  also runs on vLLM-Omni, in about 20 GB.
+
+serves: image
+
+# SGLang Diffusion by default: half the memory of the other engine for this
+# model, and it takes the model's own four steps without being told.
+engine: sglang-diffusion
+
+constraints:
+  # One node. Neither engine spans two, and a 4B model has no use for it.
+  solo_only: true
+  cluster_only: false
+
+params:
+  # Host and port are the only params either engine maps. There is no context
+  # window, no KV cache and no memory fraction to set on a diffusion server,
+  # so none is listed: a value here would be shown in the deploy form and
+  # rendered nowhere.
+  port: 8000
+  host: 0.0.0.0
+
+engines:
+  sglang-diffusion:
+    # The name clients send as `model`. Set to the repository id so that it
+    # is the same on both engines and is what spark-pulse's own example sends.
+    args: --served-model-name black-forest-labs/FLUX.2-klein-4B
+  vllm-omni:
+    # `--omni` and `--log-stats` are the engine spec's, not this recipe's.
+    #
+    # The server's default is 50 steps, which is about 26 s a picture for a
+    # model that needs four. The request has to carry
+    # `"num_inference_steps": 4`, and then a picture takes 2.4 s.
+    args: --served-model-name black-forest-labs/FLUX.2-klein-4B
+
+# Requests: POST /v1/images/generations with `model`, `prompt`, `size`
+# (`1024x1024` is what was measured) and `response_format: b64_json`;
+# POST /v1/images/edits as multipart with `image`, `prompt` and `model`.
+#
+# Run on one DGX Spark, spark-pulse 2.6.1, 2026-12-07, one run per engine and
+# three warm requests each, 1024x1024. spark-pulse could not yet label a run
+# as image, so the same launches were made with the two engines as local index
+# entries, the recipe without `serves`, `--omni --log-stats` in the vllm-omni
+# args and a different served name.
+#   - sglang-diffusion (lmsysorg/sglang:v1.0.0-cu130): ready 60 s after the
+#     start, 2.1 s a picture at the model's four steps, 9.4 GB of GPU memory.
+#     An edit took 4.7 s and did what it was asked. The text on a sign in the
+#     picture came out misspelt in one of the three.
+#   - vllm-omni (vllm/vllm-omni:v0.34.0): ready in 70 s, 2.4 s a picture at
+#     four steps and 26 s at the default 50, 19.9 GB. An edit at the default
+#     steps took 50 s.
+#
+# Deliberately NOT set, and why:
+#
+#   - No memory figure. Neither engine has a fraction flag, so the run makes
+#     no claim before it starts and spark-pulse measures what it holds; the
+#     numbers above are what to leave free beside another run.
+#   - No mods. The runs above dropped the page cache before each start (the
+#     drop-caches mod): after a download or an image pull the page cache holds
+#     the node's free memory, and CUDA context creation then fails on unified
+#     memory with CUDA_ERROR_OUT_OF_MEMORY while "available" reads 113 GiB.
+#     spark-pulse does the same itself when Settings, Memory, "compact before
+#     launch" is on; that path was not the one these runs took.
+#   - No quantised weights. The NVFP4 and FP8 repositories of this model did
+#     not load on SGLang Diffusion 1.0.0 as --transformer-weights-path.

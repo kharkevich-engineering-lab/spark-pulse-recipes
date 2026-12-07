@@ -1,0 +1,62 @@
+# New recipe, not an upstream import. `serves: image`: see flux.2-klein-4b.yaml
+# for what the field does and what it needs — a spark-pulse that reads an
+# engine's `capabilities.serves`, and an engine index that carries
+# `sglang-diffusion` and `vllm-omni`. An older spark-pulse refuses the recipe
+# on every engine, which is the right failure.
+#
+# https://huggingface.co/nvidia/Qwen-Image-NVFP4
+# NVIDIA's NVFP4 quantisation of Qwen/Qwen-Image: text to image; it does not
+# edit. One Hugging Face repository in diffusers layout. This is the first
+# Qwen-Image, not Qwen-Image-2512 (qwen-image-2512.yaml, BF16, 42 GB).
+#
+# LICENCE. Read from the repository on 2026-12-07; it is not gated.
+#   - The model card's metadata says `license: other`,
+#     `license_name: nvidia-open-model-agreement`, and its text says "Use of
+#     this model is governed by the NVIDIA Open Model Agreement", with
+#     "Additional Information: Apache license 2.0".
+#   - The LICENSE file in the repository is the Apache License 2.0 text.
+#   So two documents apply and the card names NVIDIA's agreement as the
+#   governing one. Read that agreement before use; this recipe does not
+#   summarise it.
+recipe_version: "2"
+name: Qwen-Image-NVFP4
+model: nvidia/Qwen-Image-NVFP4
+description: >-
+  NVIDIA's NVFP4 build of Qwen-Image on one DGX Spark with SGLang Diffusion,
+  through the OpenAI images API: text to image only. A 1024x1024 picture at
+  20 steps in about 32 s warm and about 17.5 GB of GPU memory. NVIDIA Open
+  Model Agreement.
+
+serves: image
+
+engine: sglang-diffusion
+
+constraints:
+  solo_only: true
+  cluster_only: false
+
+params:
+  # Host and port only: the engine maps nothing else. See
+  # flux.2-klein-4b.yaml.
+  port: 8000
+  host: 0.0.0.0
+
+engines:
+  sglang-diffusion:
+    # The name clients send as `model`: the repository id.
+    args: --served-model-name nvidia/Qwen-Image-NVFP4
+  # SGLang Diffusion only. Quantised formats were not tried on vLLM-Omni, so
+  # there is no block for it.
+
+# Run on one DGX Spark, spark-pulse 2.6.1, 2026-12-07, one run and three warm
+# requests, 1024x1024, with `"num_inference_steps": 20` in the request; every
+# picture was looked at.
+# spark-pulse could not yet label a run as image, so the same launch was made
+# with the engine as a local index entry, the recipe without `serves` and a
+# different served name.
+#   - sglang-diffusion (lmsysorg/sglang:v1.0.0-cu130): ready 108 s after the
+#     start, 32 s a picture, 17.5 GB of GPU memory.
+#
+# No memory figure and no mods, for the reasons flux.2-klein-4b.yaml gives:
+# the run is measured rather than claimed, and the page cache has to be
+# dropped before a start that follows a download.

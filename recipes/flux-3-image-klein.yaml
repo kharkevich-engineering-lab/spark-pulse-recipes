@@ -1,0 +1,74 @@
+# New recipe, not an upstream import. `serves: image`: see flux.2-klein-4b.yaml
+# for what the field does and what it needs — a spark-pulse that reads an
+# engine's `capabilities.serves`, and an engine index that carries
+# `sglang-diffusion` and `vllm-omni`. An older spark-pulse refuses the recipe
+# on every engine, which is the right failure.
+#
+# https://huggingface.co/black-forest-labs/flux-3-image-klein
+# FLUX 3 Image Klein, the distilled build: text to image and image editing.
+# One Hugging Face repository in diffusers layout, BF16.
+#
+# LICENCE AND ACCESS. This is not an open model.
+#   - FLUX Kommunity License v1.0 (LICENSE.md in the repository). Private and
+#     hobby use is permitted; commercial use of the pictures is permitted to
+#     qualifying users under US$5M in revenue. Read it before serving this to
+#     anyone: which of those you are is the licence's question, not this
+#     recipe's.
+#   - The repository is gated: the licence has to be accepted on the model's
+#     Hugging Face page with the account whose token spark-pulse is
+#     configured with, or the download is refused.
+recipe_version: "2"
+name: FLUX-3-Image-Klein
+model: black-forest-labs/flux-3-image-klein
+description: >-
+  FLUX 3 Image Klein (distilled) in BF16 on one DGX Spark, through the OpenAI
+  images API: text to image and image editing. A 1024x1024 picture in about
+  9 s warm on either engine, in about 13 GB of GPU memory on SGLang Diffusion
+  or 22 GB on vLLM-Omni. The prompt upsampler the model card names is not
+  loaded. Gated repository, FLUX Kommunity License.
+
+serves: image
+
+# SGLang Diffusion by default, for the memory. The two engines are close on
+# this model, for a picture and for an edit.
+engine: sglang-diffusion
+
+constraints:
+  solo_only: true
+  cluster_only: false
+
+params:
+  # Host and port only: neither engine maps anything else. See
+  # flux.2-klein-4b.yaml.
+  port: 8000
+  host: 0.0.0.0
+
+engines:
+  sglang-diffusion:
+    # The name clients send as `model`: the repository id, on both engines.
+    args: --served-model-name black-forest-labs/flux-3-image-klein
+  vllm-omni:
+    # `--omni` and `--log-stats` are the engine spec's, not this recipe's.
+    # Unlike the FLUX.2 klein models, the measured requests left the step
+    # count at this server's default.
+    args: --served-model-name black-forest-labs/flux-3-image-klein
+
+# Run on one DGX Spark, spark-pulse 2.6.1, 2026-12-07, one run per engine and
+# three warm requests each, 1024x1024, default steps; every picture was
+# looked at.
+# spark-pulse could not yet label a run as image, so the same launches were
+# made with the engines as local index entries, the recipe without `serves`,
+# `--omni --log-stats` in the vllm-omni args and a different served name.
+#   - sglang-diffusion (lmsysorg/sglang:v1.0.0-cu130): ready 79 s after the
+#     start, 9.4 s a picture, 12.9 GB of GPU memory. An edit took 22.5 s and
+#     did what it was asked.
+#   - vllm-omni (vllm/vllm-omni:v0.34.0): ready in 89 s, 8.5 s a picture,
+#     21.8 GB. An edit took 21.3 s and did what it was asked.
+#
+# The model card describes a prompt upsampler. Neither engine loads it: the
+# memory in use (13 and 22 GB) is the image model's alone, and a prompt is
+# used as it is sent.
+#
+# No memory figure and no mods, for the reasons flux.2-klein-4b.yaml gives:
+# the run is measured rather than claimed, and the page cache has to be
+# dropped before a start that follows a download.

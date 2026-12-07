@@ -1,0 +1,69 @@
+# New recipe, not an upstream import. `serves: image`: see flux.2-klein-4b.yaml
+# for what the field does and what it needs — a spark-pulse that reads an
+# engine's `capabilities.serves`, and an engine index that carries
+# `sglang-diffusion` and `vllm-omni`. An older spark-pulse refuses the recipe
+# on every engine, which is the right failure.
+#
+# https://huggingface.co/black-forest-labs/FLUX.2-klein-9B
+# The 9B FLUX.2 klein: text to image and image editing in one checkpoint,
+# four steps. One Hugging Face repository in diffusers layout, BF16. The 4B
+# model (flux.2-klein-4b.yaml) is Apache-2.0; this one is not.
+#
+# LICENCE AND ACCESS. This is not an open model.
+#   - FLUX Non-Commercial License v2.1. Non-commercial use of the model; the
+#     licence lets the pictures it makes be used for any purpose. Read it
+#     before serving this to anyone.
+#   - The repository is gated: the licence has to be accepted on the model's
+#     Hugging Face page with the account whose token spark-pulse is
+#     configured with, or the download is refused.
+recipe_version: "2"
+name: FLUX.2-klein-9B
+model: black-forest-labs/FLUX.2-klein-9B
+description: >-
+  FLUX.2 klein 9B in BF16 on one DGX Spark, through the OpenAI images API:
+  text to image and image editing in four steps. A 1024x1024 picture in about
+  4 s warm and about 20 GB of GPU memory on SGLang Diffusion; also runs on
+  vLLM-Omni, in about 38 GB. Gated repository, FLUX Non-Commercial License.
+
+serves: image
+
+# SGLang Diffusion by default: half the memory, and it takes the model's own
+# four steps, for an edit too, without being told.
+engine: sglang-diffusion
+
+constraints:
+  solo_only: true
+  cluster_only: false
+
+params:
+  # Host and port only: neither engine maps anything else. See
+  # flux.2-klein-4b.yaml.
+  port: 8000
+  host: 0.0.0.0
+
+engines:
+  sglang-diffusion:
+    # The name clients send as `model`: the repository id, on both engines.
+    args: --served-model-name black-forest-labs/FLUX.2-klein-9B
+  vllm-omni:
+    # `--omni` and `--log-stats` are the engine spec's, not this recipe's.
+    #
+    # The server's default is 50 steps for a model that needs four. The
+    # request has to carry `"num_inference_steps": 4`: a picture then takes
+    # 4.3 s, and an edit left at the default took about 100 s.
+    args: --served-model-name black-forest-labs/FLUX.2-klein-9B
+
+# Run on one DGX Spark, spark-pulse 2.6.1, 2026-12-07, one run per engine and
+# three warm requests each, 1024x1024; every picture was looked at.
+# spark-pulse could not yet label a run as image, so the same launches were
+# made with the engines as local index entries, the recipe without `serves`,
+# `--omni --log-stats` in the vllm-omni args and a different served name.
+#   - sglang-diffusion (lmsysorg/sglang:v1.0.0-cu130): ready 109 s after the
+#     start, 4.0 s a picture at the model's four steps, 20.0 GB of GPU
+#     memory. An edit took 11.5 s and did what it was asked.
+#   - vllm-omni (vllm/vllm-omni:v0.34.0): ready in 112 s, 4.3 s a picture at
+#     four steps, 38.0 GB. An edit at the default steps took 102 s.
+#
+# No memory figure and no mods, for the reasons flux.2-klein-4b.yaml gives:
+# the run is measured rather than claimed, and the page cache has to be
+# dropped before a start that follows a download.

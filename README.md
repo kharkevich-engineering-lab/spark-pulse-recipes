@@ -73,6 +73,15 @@ repository in diffusers layout as its `model` and maps only `port` and
 spark-pulse that reads the claim; an older one refuses the recipe on every
 engine. `video` and `speech` are still reserved.
 
+**Not every image model here is open.** Three of the nine image recipes are
+Apache-2.0. The others say so at the top of the file, under `LICENCE AND
+ACCESS` (or `LICENCE`): which licence, what it allows as far as the recipe
+can say, and whether the repository is gated. A gated repository downloads
+only after its licence has been accepted on the model's Hugging Face page
+with the account whose token spark-pulse is configured with. The table below
+marks them. A recipe is a description of how to serve a model, not a grant of
+the right to.
+
 **v1 recipes remain valid.** v1 is the original
 [spark-vllm-docker](https://github.com/eugr/spark-vllm-docker) shape: `name`,
 `container` and a full vLLM `command` template. The validator accepts both;
@@ -97,14 +106,16 @@ the two versioned schemas, dispatching on `recipe_version`.
 
 ## Recipes
 
-61 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
+67 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
 upstream's directory layout, plus one new NVFP4 recipe, two llama.cpp ones, one
 embeddings one, three Inkling 2 Mini ones on SGLang, eleven written and run
 on a two-Spark cluster (three base checkpoints and eight refusal-abliterated
 ones), four for Qwen4-35B-A3B on the vLLM project's Qwen4 image (one node
-and two; the stock checkpoint and an uncensored one), and three that serve
-pictures (FLUX.2 klein 4B, Z-Image Turbo and Qwen-Image-2512, each run on
-SGLang Diffusion and on vLLM-Omni on one Spark).
+and two; the stock checkpoint and an uncensored one), and nine that serve
+pictures, each run on one Spark on SGLang Diffusion, on vLLM-Omni or on both
+(FLUX.2 klein 4B and 9B, Z-Image Turbo, Qwen-Image-2512 and NVIDIA's NVFP4
+Qwen-Image, FLUX.1 dev, FLUX 3 Image Klein, and FLUX.2 dev in BF16 and in
+NVFP4).
 "Engines" is what the recipe declares, not what has been proven on hardware.
 
 | Path | Name | Model | Engines | Topology |
@@ -125,7 +136,12 @@ SGLang Diffusion and on vLLM-Omni on one Spark).
 | `diffusion-gemma-bf16.yaml` | Diffusion-Gemma-BF16 | google/diffusiongemma-26B-A4B-it | vllm | solo |
 | `diffusion-gemma-nvfp4-thinking.yaml` | Diffusion-Gemma-NVFP4-Thinking | nvidia/diffusiongemma-26B-A4B-it-NVFP4 | vllm | solo |
 | `diffusion-gemma-nvfp4.yaml` | Diffusion-Gemma-NVFP4 | nvidia/diffusiongemma-26B-A4B-it-NVFP4 | vllm | solo |
+| `flux-3-image-klein.yaml` | FLUX-3-Image-Klein (**serves image**; gated, FLUX Kommunity License) | black-forest-labs/flux-3-image-klein | **sglang-diffusion**, **vllm-omni** | solo |
+| `flux.1-dev.yaml` | FLUX.1-dev (**serves image**; gated, non-commercial) | black-forest-labs/FLUX.1-dev | **sglang-diffusion**, **vllm-omni** | solo |
+| `flux.2-dev-nvfp4.yaml` | FLUX.2-dev-NVFP4 (**serves image**; non-commercial) | black-forest-labs/FLUX.2-dev-NVFP4 | **sglang-diffusion** | solo |
+| `flux.2-dev.yaml` | FLUX.2-dev (**serves image**; gated, non-commercial; takes the whole node) | black-forest-labs/FLUX.2-dev | **vllm-omni** | solo |
 | `flux.2-klein-4b.yaml` | FLUX.2-klein-4B (**serves image**) | black-forest-labs/FLUX.2-klein-4B | **sglang-diffusion**, **vllm-omni** | solo |
+| `flux.2-klein-9b.yaml` | FLUX.2-klein-9B (**serves image**; gated, non-commercial) | black-forest-labs/FLUX.2-klein-9B | **sglang-diffusion**, **vllm-omni** | solo |
 | `gemma4-12b-abliterated-nvfp4.yaml` | Gemma4-12B-Abliterated-NVFP4 (AEON-7) | AEON-7/Gemma-4-12B-it-AEON-Abliterated-K4-NVFP4 | vllm | solo |
 | `gemma4-12b-nvfp4-unsloth.yaml` | Gemma4-12B-NVFP4 (Unsloth) | unsloth/gemma-4-12b-it-NVFP4 | vllm | solo |
 | `gemma4-26b-a4b-nvfp4.yaml` | Gemma4-26B-A4B-NVFP4 | nvidia/Gemma-4-26B-A4B-NVFP4 | vllm | solo |
@@ -148,6 +164,7 @@ SGLang Diffusion and on vLLM-Omni on one Spark).
 | `nemotron-3.5-super-vl-nvfp4.yaml` | Nemotron-3.5-Super-VL-NVFP4 | nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4 | vllm | any |
 | `openai-gpt-oss-120b.yaml` | OpenAI-GPT-OSS-120B | openai/gpt-oss-120b | vllm | solo |
 | `qwen-image-2512.yaml` | Qwen-Image-2512 (**serves image**) | Qwen/Qwen-Image-2512 | **sglang-diffusion**, **vllm-omni** | solo |
+| `qwen-image-nvfp4.yaml` | Qwen-Image-NVFP4 (**serves image**; NVIDIA Open Model Agreement) | nvidia/Qwen-Image-NVFP4 | **sglang-diffusion** | solo |
 | `qwen2.5-0.5b-instruct-gguf.yaml` | Qwen2.5-0.5B-Instruct (GGUF, llama.cpp) | Qwen/Qwen2.5-0.5B-Instruct-GGUF | **llama-cpp** | solo |
 | `qwen3-coder-next-fp8.yaml` | Qwen3-Coder-Next-FP8 | Qwen/Qwen3-Coder-Next-FP8 | vllm | any |
 | `qwen3-coder-next-int4-autoround.yaml` | Qwen3-Coder-Next-int4-Autoround | Intel/Qwen3-Coder-Next-int4-AutoRound | vllm | solo |

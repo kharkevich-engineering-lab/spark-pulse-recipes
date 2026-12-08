@@ -1,0 +1,75 @@
+# New recipe, not an upstream import. `serves: video`: see wan2.2-ti2v-5b.yaml
+# for what the field does, what it needs and how a client asks for a clip
+# (three calls, and minutes of waiting).
+#
+# https://huggingface.co/Lightricks/LTX-2.5-Diffusers
+# LTX-2.5: text to video and image to video, with sound. One Hugging Face
+# repository in diffusers layout.
+#
+# LICENCE AND ACCESS. This is not an open model.
+#   - The model card's metadata says `license: other`,
+#     `license_name: ltx-2.x-community-license-agreement`, and links to
+#     https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x (read from
+#     the Hugging Face API on 2026-12-08). This recipe does not summarise
+#     that agreement. Read it before serving this to anyone.
+#   - The repository is gated: the licence has to be accepted on the model's
+#     Hugging Face page with the account whose token spark-pulse is
+#     configured with, or the download is refused.
+#   - Not all of the repository is needed. A download without
+#     `transformer_full/` and without the LoRA file was enough for every run
+#     below.
+recipe_version: "2"
+name: LTX-2.5
+model: Lightricks/LTX-2.5-Diffusers
+description: >-
+  LTX-2.5 on one DGX Spark with SGLang Diffusion, through the engine's
+  asynchronous videos API: text to video and image to video, with sound. A
+  5 s clip at 1280x704 and 24 fps with a stereo audio track takes 68 s warm,
+  in about 48 GB of GPU memory. Gated repository, LTX-2.x community licence
+  agreement.
+
+serves: video
+
+engine: sglang-diffusion
+
+constraints:
+  solo_only: true
+  cluster_only: false
+
+params:
+  # Host and port only: the engine maps nothing else.
+  port: 8000
+  host: 0.0.0.0
+
+engines:
+  sglang-diffusion:
+    # The name clients send as `model`: the repository id.
+    #
+    # Sound is the default: every clip carries an AAC stream, 48 kHz, stereo,
+    # as long as the picture. Nothing has to be asked for.
+    args: --served-model-name Lightricks/LTX-2.5-Diffusers
+  # No vllm-omni block, and do not add one: vLLM-Omni 0.34.0 does not start
+  # with this repository. It fails in a minute with "FileNotFoundError: Unable
+  # to resolve LTX artifact 'vae/ltx-2.5-video-vae-bf16.safetensors'": it
+  # wants the single-file artefacts of Lightricks/LTX-2.5, which this
+  # repository does not hold. The filtered download is not the cause.
+
+# What a client should send (POST /v1/videos, a multipart form; then poll and
+# fetch, as wan2.2-ti2v-5b.yaml describes): `model`, `prompt`,
+# `size=1280x704`, `seconds` (5 to 20), optionally `input_reference`, a
+# file part: the picture to start from.
+#
+# Run on one DGX Spark, 2026-12-08, through spark-pulse 2.8.0 with the image
+# changes and the two engines claiming video as local index entries. Three
+# frames of each clip were looked at.
+# 1280x704, the server's defaults.
+#   - sglang-diffusion (lmsysorg/sglang:v1.0.0-cu130): ready 292 s after the
+#     start. Text to video, 5 s (113 frames at 24 fps, with sound): 78 s for
+#     the first request, 68 s warm, 48.0 GB of GPU memory at the peak and
+#     44.4 GB held; 73 GB of the node in use.
+#   - Image to video, 5 s: 124 s, 48.8 GB. The sound was quiet.
+#   - 10 s (233 frames): 160 s, 52.9 GB, fine. 20 s (473 frames): 403 s,
+#     61.8 GB, made.
+#
+# No memory figure, no mods and nothing about frames or steps, for the reasons
+# wan2.2-ti2v-5b.yaml gives.

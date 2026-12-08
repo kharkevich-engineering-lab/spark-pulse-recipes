@@ -1,0 +1,95 @@
+# New recipe, not an upstream import. One of the first four that serve video:
+# `serves: video` makes spark-pulse refuse the recipe on every engine whose
+# spec does not claim video and keep the run out of the benchmarks
+# (llama-benchy drives chat completions).
+#
+# It needs a spark-pulse that reads an engine's `capabilities.serves`, and an
+# engine index in which `sglang-diffusion` and `vllm-omni` claim video. With
+# an index from before they did, the recipe is refused on both, which is the
+# right failure.
+#
+# https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers (Apache-2.0, 34 GB).
+# The 5B Wan 2.2: text to video and image to video in one checkpoint. One
+# Hugging Face repository in diffusers layout, which is all either engine is
+# handed.
+recipe_version: "2"
+name: Wan2.2-TI2V-5B
+model: Wan-AI/Wan2.2-TI2V-5B-Diffusers
+description: >-
+  Wan 2.2 TI2V 5B on one DGX Spark, through the engine's asynchronous videos
+  API: text to video and image to video, Apache-2.0. A 3 s clip at 1280x704
+  and 24 fps takes 336 s at the default 50 steps on vLLM-Omni (166 s at 20
+  steps, softer) in about 35 GB of GPU memory; also runs on SGLang Diffusion,
+  438 s.
+
+serves: video
+
+# vLLM-Omni by default: the faster of the two for this model, 336 s against
+# 438 s for the same 3 s clip and 320 s against 524 s from a picture, and it
+# keeps the `size` that was asked for when it starts from one. What it costs:
+# it holds 35.8 GB of GPU memory between requests where SGLang Diffusion
+# holds 12.8 GB. Both peak at about 34 to 36 GB.
+engine: vllm-omni
+
+constraints:
+  # One node. Neither engine spans two.
+  solo_only: true
+  cluster_only: false
+
+params:
+  # Host and port are the only params either engine maps. There is no context
+  # window and no memory fraction to set on a diffusion server.
+  port: 8000
+  host: 0.0.0.0
+
+engines:
+  vllm-omni:
+    # `--omni` and `--log-stats` are the engine spec's, not this recipe's.
+    # The name clients send as `model` is the repository id, on both engines.
+    #
+    # On this engine `seconds` means 24 frames a second: 3 is 73 frames, 5 is
+    # 121. Jobs sent together are accepted at once and run one after another.
+    # `generate_sound=true` is accepted and ignored: the mp4 has no audio.
+    args: --served-model-name Wan-AI/Wan2.2-TI2V-5B-Diffusers
+  sglang-diffusion:
+    # Starting from a picture, this engine sizes the clip after the picture
+    # and ignores `size`: 960x928 from a 1024x1024 input.
+    args: --served-model-name Wan-AI/Wan2.2-TI2V-5B-Diffusers
+
+# Requests. Three calls, on either engine:
+#   POST /v1/videos            a multipart form: `model`, `prompt`,
+#                              `size=1280x704`, `seconds` (3 to 5), and
+#                              optionally `num_inference_steps` and an
+#                              `input_reference` file, the picture to start
+#                              from. Answers a job: `id`, `status: queued`.
+#   GET /v1/videos/{id}        until `status: completed`.
+#   GET /v1/videos/{id}/content   the mp4.
+# A clip takes minutes, and the job says nothing meanwhile but its status.
+# Both servers default to 50 steps for this model; `num_inference_steps=20`
+# is a draft in half the time.
+#
+# Run on one DGX Spark, 2026-12-08, through spark-pulse 2.8.0 with the image
+# changes and the two engines claiming video as local index entries. Three
+# frames of each clip were looked at.
+# 1280x704, 24 fps, 3 s (73 frames), the default 50 steps unless said.
+#   - vllm-omni (vllm/vllm-omni:v0.34.0): ready 97 s after the start. Text to
+#     video 336 s for the first request, 35.5 GB of GPU memory at the peak.
+#     Image to video 320 s. 5 s (121 frames), the model's own length: 603 s.
+#     20 steps: 166 s, recognisable, softer.
+#   - sglang-diffusion (lmsysorg/sglang:v1.0.0-cu130): ready in 101 s. Text
+#     to video 438 s for the first request, 34.3 GB at the peak. Image to
+#     video 524 s, 33.4 GB.
+#   - Longer clips, vllm-omni at 20 steps: 8 s in 597 s and 10 s in 839 s,
+#     both fine; 20 s in 2602 s, made, but soft and nearly still. Time grows
+#     faster than length.
+#   - The node had about 49 GB of 121 in use while serving.
+#
+# Deliberately NOT set, and why:
+#
+#   - No memory figure. Neither engine has a fraction flag, so the run makes
+#     no claim before it starts and spark-pulse measures what it holds.
+#   - No mods. After a download the page cache holds the node's free memory
+#     and CUDA context creation can fail on unified memory; spark-pulse drops
+#     it itself when Settings, Memory, "compact before launch" is on.
+#   - Nothing about steps, frames or size. They are fields of a request, and
+#     a recipe cannot change a request.

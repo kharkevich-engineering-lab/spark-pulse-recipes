@@ -71,10 +71,18 @@ publisher's own image, one node. An image recipe names one Hugging Face
 repository in diffusers layout as its `model` and maps only `port` and
 `host`; clients use the OpenAI images API on the run's port. It needs a
 spark-pulse that reads the claim; an older one refuses the recipe on every
-engine. `video` and `speech` are still reserved.
+engine.
 
-**Not every image model here is open.** Three of the nine image recipes are
-Apache-2.0. The others say so at the top of the file, under `LICENCE AND
+`video` is served by the same two engines, once their specs claim it. A video
+recipe is shaped like an image one: one repository in diffusers layout, `port`
+and `host`. What differs is the client's side. The videos API is three calls
+(`POST /v1/videos` answers a job, `GET /v1/videos/{id}` is polled until it is
+`completed`, `GET /v1/videos/{id}/content` is the mp4), a clip takes minutes,
+and what to ask for — size, frames, frame rate, steps — is in each recipe's
+notes, because a recipe cannot change a request. `speech` is still reserved.
+
+**Not every image or video model here is open.** Three of the nine image
+recipes and three of the four video recipes are Apache-2.0. The others say so at the top of the file, under `LICENCE AND
 ACCESS` (or `LICENCE`): which licence, what it allows as far as the recipe
 can say, and whether the repository is gated. A gated repository downloads
 only after its licence has been accepted on the model's Hugging Face page
@@ -106,7 +114,7 @@ the two versioned schemas, dispatching on `recipe_version`.
 
 ## Recipes
 
-67 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
+71 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
 upstream's directory layout, plus one new NVFP4 recipe, two llama.cpp ones, one
 embeddings one, three Inkling 2 Mini ones on SGLang, eleven written and run
 on a two-Spark cluster (three base checkpoints and eight refusal-abliterated
@@ -115,7 +123,8 @@ and two; the stock checkpoint and an uncensored one), and nine that serve
 pictures, each run on one Spark on SGLang Diffusion, on vLLM-Omni or on both
 (FLUX.2 klein 4B and 9B, Z-Image Turbo, Qwen-Image-2512 and NVIDIA's NVFP4
 Qwen-Image, FLUX.1 dev, FLUX 3 Image Klein, and FLUX.2 dev in BF16 and in
-NVFP4).
+NVFP4), and four that serve video, run the same way (Wan 2.2 TI2V-5B,
+T2V-A14B and I2V-A14B, and LTX-2.5 with sound).
 "Engines" is what the recipe declares, not what has been proven on hardware.
 
 | Path | Name | Model | Engines | Topology |
@@ -153,6 +162,7 @@ NVFP4).
 | `inkling-2-mini-uncensored.yaml` | Inkling-2-Mini-Uncensored | OpenUncensored/Inkling-2-Mini-Uncensored | **sglang** | solo |
 | `inkling-2-mini.yaml` | Inkling-2-Mini | thinkingmachines/Inkling-2-Mini | **sglang** | solo |
 | `inkling-small-nvfp4.yaml` | Inkling-Small-NVFP4 | thinkingmachines/Inkling-Small-NVFP4 | vllm | cluster |
+| `ltx-2.5.yaml` | LTX-2.5 (**serves video**; gated, LTX-2.x community licence agreement) | Lightricks/LTX-2.5-Diffusers | **sglang-diffusion** | solo |
 | `minimax-m2-awq.yaml` | MiniMax-M2-AWQ | QuantTrio/MiniMax-M2-AWQ | vllm, **sglang** | cluster |
 | `minimax-m2.5-awq.yaml` | MiniMax-M2.5-AWQ | cyankiwi/MiniMax-M2.5-AWQ-4bit | vllm | cluster |
 | `minimax-m2.7-awq.yaml` | MiniMax-M2.7-AWQ | cyankiwi/MiniMax-M2.7-AWQ-4bit | vllm | cluster |
@@ -186,6 +196,9 @@ NVFP4).
 | `qwen4-35b-a3b-uncensored-nvfp4.yaml` | Qwen4-35B-A3B-Uncensored-NVFP4 (dealignai) | dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4 | vllm | solo |
 | `step-3.7-flash-fp8.yaml` | Step-3.7-Flash-FP8 | stepfun-ai/Step-3.7-Flash-FP8 | vllm | cluster |
 | `step-3.7-flash-nvfp4.yaml` | Step-3.7-Flash-NVFP4 | stepfun-ai/Step-3.7-Flash-NVFP4 | vllm | cluster |
+| `wan2.2-i2v-a14b.yaml` | Wan2.2-I2V-A14B (**serves video**) | Wan-AI/Wan2.2-I2V-A14B-Diffusers | **sglang-diffusion** | solo |
+| `wan2.2-t2v-a14b.yaml` | Wan2.2-T2V-A14B (**serves video**) | Wan-AI/Wan2.2-T2V-A14B-Diffusers | **sglang-diffusion**, **vllm-omni** | solo |
+| `wan2.2-ti2v-5b.yaml` | Wan2.2-TI2V-5B (**serves video**) | Wan-AI/Wan2.2-TI2V-5B-Diffusers | **vllm-omni**, **sglang-diffusion** | solo |
 | `z-image-turbo.yaml` | Z-Image-Turbo (**serves image**) | Tongyi-MAI/Z-Image-Turbo | **sglang-diffusion**, **vllm-omni** | solo |
 
 Two upstream names repeat (`Qwen3.5-397B-INT4-Autoround`, `Qwen36-35B-A3B`).

@@ -1,0 +1,59 @@
+# New recipe, not an upstream import. `serves: video`: see wan2.2-ti2v-5b.yaml
+# for what the field does, what it needs and how a client asks for a clip
+# (three calls, and minutes of waiting).
+#
+# https://huggingface.co/Wan-AI/Wan2.2-I2V-A14B-Diffusers (Apache-2.0).
+# The 14B Wan 2.2, image to video: a clip that starts on a picture. One
+# Hugging Face repository in diffusers layout.
+recipe_version: "2"
+name: Wan2.2-I2V-A14B
+model: Wan-AI/Wan2.2-I2V-A14B-Diffusers
+description: >-
+  Wan 2.2 I2V A14B on one DGX Spark with SGLang Diffusion, through the
+  engine's asynchronous videos API: image to video, Apache-2.0. A clip of 81
+  frames at 16 fps, 40 steps, takes about 28 minutes, with 85 to 96 GB of the
+  node in use. The clip takes the picture's shape.
+
+serves: video
+
+engine: sglang-diffusion
+
+constraints:
+  solo_only: true
+  cluster_only: false
+
+params:
+  # Host and port only: the engine maps nothing else.
+  port: 8000
+  host: 0.0.0.0
+
+engines:
+  sglang-diffusion:
+    # The name clients send as `model`: the repository id.
+    #
+    # The clip is sized after the picture, not after `size`: 832x480 was
+    # asked for with a square picture and the clip came out 624x624.
+    #
+    # This engine keeps the weights in host memory. The GPU figure is small
+    # (13.5 GB at the peak) and is not the one to plan by: 85 to 96 GB of the
+    # node was in use. Leave the node to it.
+    args: --served-model-name Wan-AI/Wan2.2-I2V-A14B-Diffusers
+  # SGLang Diffusion only. This model was not tried on vLLM-Omni, so there is
+  # no block for it.
+
+# What a client should send (POST /v1/videos, a multipart form; then poll and
+# fetch, as wan2.2-ti2v-5b.yaml describes): `model`, `prompt`,
+# `size=832x480`, `num_frames=81`, `fps=16`, and `input_reference`, a file
+# part: the picture to start from.
+#
+# Run on one DGX Spark, 2026-12-08, through spark-pulse 2.8.0 with the image
+# changes and the two engines claiming video as local index entries. Three
+# frames of each clip were looked at.
+#   - sglang-diffusion (lmsysorg/sglang:v1.0.0-cu130): ready 331 s after the
+#     start. `size=832x480 num_frames=81 fps=16`, 40 steps, from a square
+#     picture: 1708 s (41 s a step), a 624x624 clip that starts on the picture
+#     and does what the prompt asked. 13.5 GB of GPU memory at the peak,
+#     4.2 GB held; 85 to 96 GB of the node in use.
+#
+# No memory figure, no mods and nothing about frames or steps, for the reasons
+# wan2.2-ti2v-5b.yaml gives.

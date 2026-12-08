@@ -1,0 +1,76 @@
+# New recipe, not an upstream import. `serves: video`: see wan2.2-ti2v-5b.yaml
+# for what the field does, what it needs and how a client asks for a clip
+# (three calls, and minutes of waiting).
+#
+# https://huggingface.co/Wan-AI/Wan2.2-T2V-A14B-Diffusers (Apache-2.0).
+# The 14B Wan 2.2, text to video. One Hugging Face repository in diffusers
+# layout. It is 126 GB on disk because its two 14B transformers are stored in
+# fp32, 54 GB each; both engines load them as bf16, and it fits on one node.
+recipe_version: "2"
+name: Wan2.2-T2V-A14B
+model: Wan-AI/Wan2.2-T2V-A14B-Diffusers
+description: >-
+  Wan 2.2 T2V A14B on one DGX Spark, through the engine's asynchronous videos
+  API: text to video, Apache-2.0. An 832x480 clip of 81 frames at 16 fps, 40
+  steps, takes about 29 minutes on SGLang Diffusion, with 85 to 94 GB of the
+  node in use. Also runs on vLLM-Omni, where seconds=5 is 121 frames and took
+  51 minutes.
+
+serves: video
+
+# SGLang Diffusion by default: it made the model's own clip, 81 frames at 16
+# fps, in 1739 s. The one run on vLLM-Omni asked for `seconds=5`, which that
+# server reads as 121 frames at 24 fps, and took 3044 s; the model's own
+# length was not tried there, so the two figures are not a comparison of the
+# engines. What is certain is where the memory goes, below.
+engine: sglang-diffusion
+
+constraints:
+  solo_only: true
+  cluster_only: false
+
+params:
+  # Host and port only: neither engine maps anything else.
+  port: 8000
+  host: 0.0.0.0
+
+engines:
+  sglang-diffusion:
+    # The name clients send as `model`: the repository id, on both engines.
+    #
+    # This engine keeps the weights in host memory and moves layers to the
+    # GPU as it goes. The GPU figure is small (12.2 GB at the peak) and is
+    # not the one to plan by: 85 to 94 GB of the node was in use, 2 GB free
+    # at the lowest. Leave the node to it.
+    args: --served-model-name Wan-AI/Wan2.2-T2V-A14B-Diffusers
+  vllm-omni:
+    # `--omni` and `--log-stats` are the engine spec's, not this recipe's.
+    #
+    # `seconds` MEANS 24 FRAMES A SECOND HERE. `seconds=5` is 121 frames, half
+    # as many again as the model's own 81, and that clip took 51 minutes.
+    # `num_frames` and `fps` are fields of this server's form too; they were
+    # not tried on it.
+    #
+    # This engine keeps everything on the GPU: 73.3 GB at the peak, 67.4 GB
+    # held between requests, 81 GB of the node in use.
+    args: --served-model-name Wan-AI/Wan2.2-T2V-A14B-Diffusers
+
+# What a client should send (POST /v1/videos, a multipart form; then poll and
+# fetch, as wan2.2-ti2v-5b.yaml describes): `model`, `prompt`,
+# `size=832x480`, `num_frames=81`, `fps=16`. Both servers default to 24 fps,
+# which is not this model's.
+#
+# Run on one DGX Spark, 2026-12-08, through spark-pulse 2.8.0 with the image
+# changes and the two engines claiming video as local index entries. Three
+# frames of each clip were looked at.
+# 832x480, 40 steps.
+#   - sglang-diffusion (lmsysorg/sglang:v1.0.0-cu130): ready 248 s after the
+#     start. `num_frames=81 fps=16`: 1739 s (43 s a step). 12.2 GB of GPU
+#     memory at the peak, 4.1 GB held; 85 to 94 GB of the node in use.
+#   - vllm-omni (vllm/vllm-omni:v0.34.0): ready in 150 s. `seconds=5`, 121
+#     frames at 24 fps: 3044 s (76 s a step). 73.3 GB of GPU memory at the
+#     peak, 67.4 GB held; 81 GB of the node in use.
+#   - 720p was not run on this model.
+#
+# No memory figure, no mods and nothing about frames or steps, for the reasons
+# wan2.2-ti2v-5b.yaml gives.

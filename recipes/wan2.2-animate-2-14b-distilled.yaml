@@ -1,0 +1,66 @@
+# New recipe, not an upstream import. `serves: video`: see wan2.2-ti2v-5b.yaml
+# for what the field does, what it needs and how a client asks for a clip
+# (three calls, and minutes of waiting).
+#
+# https://huggingface.co/Wan-AI/Wan2.2-Animate-2-14B-Distilled-Diffusers
+# (Apache-2.0, 46 GB). Wan-Animate 2, 14B, distilled: a reference picture is
+# animated after a driving video, so the character in the picture makes the
+# moves of the person in the clip. One Hugging Face repository in diffusers
+# layout.
+recipe_version: "2"
+name: Wan2.2-Animate-2-14B-Distilled
+model: Wan-AI/Wan2.2-Animate-2-14B-Distilled-Diffusers
+description: >-
+  Wan-Animate 2 14B distilled on one DGX Spark with SGLang Diffusion through
+  the engine's asynchronous videos API: a reference picture animated after a
+  driving video, Apache-2.0. Send num_inference_steps=10 and
+  guidance_scale=1.0. 48 frames at 16 fps take 367 s; 89 GB of the node in
+  use at the peak.
+
+serves: video
+
+# SGLang Diffusion only: vLLM-Omni 0.34 has no pipeline for this checkpoint
+# ("Model class WanAnimate2Pipeline not found in diffusion model registry").
+engine: sglang-diffusion
+
+constraints:
+  # One node. The engine does not span two.
+  solo_only: true
+  cluster_only: false
+
+params:
+  port: 8000
+  host: 0.0.0.0
+
+engines:
+  sglang-diffusion:
+    # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
+    # used): 89 GiB of the node in use at the peak, less the 5 the host
+    # itself held. GPU processes peaked at 55.3 GB.
+    memory_gib: 84
+    # The name clients send as `model`: the repository id.
+    args: --served-model-name Wan-AI/Wan2.2-Animate-2-14B-Distilled-Diffusers
+
+# Requests. The same three calls as wan2.2-ti2v-5b.yaml, with two inputs in
+# the POST /v1/videos form:
+#   input_reference   the picture to animate, a file.
+#   video_path        the driving clip, as a path the engine container can
+#                     read; or video_url, an address it can fetch. The engine
+#                     does not take the clip as an uploaded file. On a Spark
+#                     the Hugging Face cache is the one host folder mounted
+#                     into the container, so a local clip is copied there and
+#                     named by its path inside the container.
+# With num_inference_steps=10 and guidance_scale=1.0, the distilled model's
+# settings; left out, the engine runs the base model's defaults.
+#
+# Run on one DGX Spark, 2026-12-09, through spark-pulse 2.10.0.dev with this
+# recipe as a local one, sglang-diffusion (lmsysorg/sglang:v1.0.0-cu130):
+# ready 335 s after the start; a square picture and a short driving clip, 48
+# frames at 16 fps, 10 steps, guidance 1.0: 367 s, 624x624. Three frames
+# looked at: the character from the picture follows the driving clip's
+# movement, sharp, and text in the picture stays readable.
+# Not run: longer clips, the replacement mode (a character swapped into the
+# driving clip), clips given by video_url.
+#
+# Deliberately NOT set, and why: no mods and nothing about steps, frames or
+# size, as in wan2.2-ti2v-5b.yaml.

@@ -36,6 +36,10 @@ params:
 
 engines:
   sglang-diffusion:
+    # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
+    # used): the 94 GB of the node in use at the most, less the 4 the host
+    # itself holds. Not the GPU figure, as said below.
+    memory_gib: 90
     # The name clients send as `model`: the repository id, on both engines.
     #
     # This engine keeps the weights in host memory and moves layers to the
@@ -44,6 +48,9 @@ engines:
     # at the lowest. Leave the node to it.
     args: --served-model-name Wan-AI/Wan2.2-T2V-A14B-Diffusers
   vllm-omni:
+    # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
+    # used): the 81 GB of the node in use, less the 4 the host itself holds.
+    memory_gib: 77
     # `--omni` and `--log-stats` are the engine spec's, not this recipe's.
     #
     # `seconds` MEANS 24 FRAMES A SECOND HERE. `seconds=5` is 121 frames, half
@@ -72,5 +79,5 @@ engines:
 #     peak, 67.4 GB held; 81 GB of the node in use.
 #   - 720p was not run on this model.
 #
-# No memory figure, no mods and nothing about frames or steps, for the reasons
+# No mods and nothing about frames or steps, for the reasons
 # wan2.2-ti2v-5b.yaml gives.

@@ -44,6 +44,12 @@ params:
 
 engines:
   vllm-omni:
+    # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
+    # used): the 49 GB of the node in use while serving, less the 4 the host
+    # itself holds. That reading was not noted per engine; the GPU peaks were
+    # alike (35.5 GB here, 34.3 GB on SGLang Diffusion), so both blocks carry
+    # it.
+    memory_gib: 45
     # `--omni` and `--log-stats` are the engine spec's, not this recipe's.
     # The name clients send as `model` is the repository id, on both engines.
     #
@@ -52,6 +58,10 @@ engines:
     # `generate_sound=true` is accepted and ignored: the mp4 has no audio.
     args: --served-model-name Wan-AI/Wan2.2-TI2V-5B-Diffusers
   sglang-diffusion:
+    # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
+    # used): the same node reading as the vllm-omni block, for the reason
+    # given there.
+    memory_gib: 45
     # Starting from a picture, this engine sizes the clip after the picture
     # and ignores `size`: 960x928 from a 1024x1024 input.
     args: --served-model-name Wan-AI/Wan2.2-TI2V-5B-Diffusers
@@ -86,8 +96,6 @@ engines:
 #
 # Deliberately NOT set, and why:
 #
-#   - No memory figure. Neither engine has a fraction flag, so the run makes
-#     no claim before it starts and spark-pulse measures what it holds.
 #   - No mods. After a download the page cache holds the node's free memory
 #     and CUDA context creation can fail on unified memory; spark-pulse drops
 #     it itself when Settings, Memory, "compact before launch" is on.

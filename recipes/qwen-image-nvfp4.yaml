@@ -43,6 +43,10 @@ params:
 
 engines:
   sglang-diffusion:
+    # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
+    # used): the 17.5 GB of GPU memory measured below, rounded up to GiB; the
+    # node as a whole was not read for this run.
+    memory_gib: 18
     # The name clients send as `model`: the repository id.
     args: --served-model-name nvidia/Qwen-Image-NVFP4
   # SGLang Diffusion only. Quantised formats were not tried on vLLM-Omni, so
@@ -57,6 +61,5 @@ engines:
 #   - sglang-diffusion (lmsysorg/sglang:v1.0.0-cu130): ready 108 s after the
 #     start, 32 s a picture, 17.5 GB of GPU memory.
 #
-# No memory figure and no mods, for the reasons flux.2-klein-4b.yaml gives:
-# the run is measured rather than claimed, and the page cache has to be
-# dropped before a start that follows a download.
+# No mods, for the reason flux.2-klein-4b.yaml gives: the page cache has to
+# be dropped before a start that follows a download.

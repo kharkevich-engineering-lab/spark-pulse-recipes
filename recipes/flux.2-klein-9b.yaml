@@ -43,9 +43,18 @@ params:
 
 engines:
   sglang-diffusion:
+    # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
+    # used): the 42 GB of the node in use while a benchmark drew pictures,
+    # less the 4 the host itself holds. Not the 20 GB of GPU memory measured
+    # below: this engine keeps part of the model in host memory.
+    memory_gib: 38
     # The name clients send as `model`: the repository id, on both engines.
     args: --served-model-name black-forest-labs/FLUX.2-klein-9B
   vllm-omni:
+    # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
+    # used): the 46 GB of the node in use while a benchmark drew pictures,
+    # less the 4 the host itself holds; 37 to 38 GB of that was GPU memory.
+    memory_gib: 42
     # `--omni` and `--log-stats` are the engine spec's, not this recipe's.
     #
     # The server's default is 50 steps for a model that needs four. The
@@ -64,6 +73,5 @@ engines:
 #   - vllm-omni (vllm/vllm-omni:v0.34.0): ready in 112 s, 4.3 s a picture at
 #     four steps, 38.0 GB. An edit at the default steps took 102 s.
 #
-# No memory figure and no mods, for the reasons flux.2-klein-4b.yaml gives:
-# the run is measured rather than claimed, and the page cache has to be
-# dropped before a start that follows a download.
+# No mods, for the reason flux.2-klein-4b.yaml gives: the page cache has to
+# be dropped before a start that follows a download.

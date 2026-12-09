@@ -81,6 +81,17 @@ and `host`. What differs is the client's side. The videos API is three calls
 and what to ask for — size, frames, frame rate, steps — is in each recipe's
 notes, because a recipe cannot change a request. `speech` is still reserved.
 
+An engine block may say what a run takes: `engines.<name>.memory_gib`, in
+GiB. It is for engines that have no memory-fraction flag (both image and video
+engines): spark-pulse claims that much for the run before it has measured
+one, so a model that cannot fit is refused before it starts, and a larger
+measured footprint then replaces the figure. Memory is unified on these
+machines, so the number is what the **node** loses while the run serves, not
+only what the GPU process shows: where the node was read it is the node's
+memory in use less the 4 GiB the host itself holds, otherwise the GPU figure
+rounded up, and each recipe says which. The field is optional, is ignored for
+an engine that takes a fraction, and an older spark-pulse ignores it.
+
 **Not every image or video model here is open.** Three of the nine image
 recipes and three of the four video recipes are Apache-2.0. The others say so at the top of the file, under `LICENCE AND
 ACCESS` (or `LICENCE`): which licence, what it allows as far as the recipe

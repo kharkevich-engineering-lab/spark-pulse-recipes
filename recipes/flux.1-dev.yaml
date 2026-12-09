@@ -44,12 +44,20 @@ params:
 
 engines:
   sglang-diffusion:
+    # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
+    # used): the 24.0 GB of GPU memory measured below, rounded up to GiB; the
+    # node as a whole was not read for this run.
+    memory_gib: 24
     # The name clients send as `model`: the repository id, on both engines.
     #
     # The server's default step count is higher than 20: a picture then takes
     # 57 to 60 s. The measured requests carried `"num_inference_steps": 20`.
     args: --served-model-name black-forest-labs/FLUX.1-dev
   vllm-omni:
+    # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
+    # used): the 37.0 GB of GPU memory measured below, rounded up to GiB; the
+    # node as a whole was not read for this run.
+    memory_gib: 37
     # `--omni` and `--log-stats` are the engine spec's, not this recipe's.
     #
     # THE REQUEST MUST CARRY `guidance_scale`. Without it this server returns
@@ -70,6 +78,5 @@ engines:
 #     at 20 steps, 37.0 GB. Degraded without `guidance_scale`, correct with
 #     3.5.
 #
-# No memory figure and no mods, for the reasons flux.2-klein-4b.yaml gives:
-# the run is measured rather than claimed, and the page cache has to be
-# dropped before a start that follows a download.
+# No mods, for the reason flux.2-klein-4b.yaml gives: the page cache has to
+# be dropped before a start that follows a download.

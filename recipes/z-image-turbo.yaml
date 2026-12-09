@@ -34,9 +34,17 @@ params:
 
 engines:
   sglang-diffusion:
+    # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
+    # used): the 13.6 GB of GPU memory measured below, rounded up to GiB; the
+    # node as a whole was not read for this run.
+    memory_gib: 14
     # The name clients send as `model`: the repository id, on both engines.
     args: --served-model-name Tongyi-MAI/Z-Image-Turbo
   vllm-omni:
+    # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
+    # used): the 24.5 GB of GPU memory measured below, rounded up to GiB; the
+    # node as a whole was not read for this run.
+    memory_gib: 24
     # `--omni` and `--log-stats` are the engine spec's, not this recipe's.
     #
     # Two things to know about this engine with this model. The measured
@@ -58,6 +66,5 @@ engines:
 #   - vllm-omni (vllm/vllm-omni:v0.34.0): ready in 30 s, 12 to 15 s a picture
 #     at nine steps, 24.5 GB.
 #
-# No memory figure and no mods, for the reasons flux.2-klein-4b.yaml gives:
-# the run is measured rather than claimed, and the page cache has to be
-# dropped before a start that follows a download.
+# No mods, for the reason flux.2-klein-4b.yaml gives: the page cache has to
+# be dropped before a start that follows a download.

@@ -43,6 +43,11 @@ params:
 
 engines:
   sglang-diffusion:
+    # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
+    # used): the 76 GB of the node in use, less the 4 the host itself holds.
+    # Not the 27 GB of GPU memory: this engine keeps much of the model in host
+    # memory.
+    memory_gib: 72
     # The name clients send as `model`: the repository id.
     args: --served-model-name black-forest-labs/FLUX.2-dev-NVFP4
   # SGLang Diffusion only. Quantised formats were not tried on vLLM-Omni, so
@@ -65,6 +70,5 @@ engines:
 # The BF16 repository does not run on this engine on one node: see
 # flux.2-dev.yaml.
 #
-# No memory figure and no mods, for the reasons flux.2-klein-4b.yaml gives:
-# the run is measured rather than claimed, and the page cache has to be
-# dropped before a start that follows a download.
+# No mods, for the reason flux.2-klein-4b.yaml gives: the page cache has to
+# be dropped before a start that follows a download.

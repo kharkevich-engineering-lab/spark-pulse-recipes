@@ -1,0 +1,65 @@
+# New recipe, not an upstream import. `serves: video`: see wan2.2-ti2v-5b.yaml
+# for what the field does, what it needs and how a client asks for a clip
+# (three calls, and minutes of waiting).
+#
+# https://huggingface.co/FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers
+# (Apache-2.0, 24 GB). FastVideo's distillation of Wan 2.2 TI2V-5B to three
+# steps, full attention: the same text to video and image to video as the
+# base model in a fraction of the time. One Hugging Face repository in
+# diffusers layout.
+recipe_version: "2"
+name: FastWan2.2-TI2V-5B
+model: FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers
+description: >-
+  FastWan 2.2 TI2V 5B, Wan 2.2 TI2V-5B distilled to three steps, on one DGX
+  Spark through the engine's asynchronous videos API: text to video and image
+  to video, Apache-2.0. Send num_inference_steps=3. A 3 s clip at 1280x704
+  and 24 fps takes 66 s on vLLM-Omni and 111 s on SGLang Diffusion, where the
+  base model at 50 steps takes 336 to 438 s; the picture is softer.
+
+serves: video
+
+# vLLM-Omni by default: 66 s against 111 s for the same request, and 45 GB of
+# the node in use at the peak against 66.
+engine: vllm-omni
+
+constraints:
+  # One node. Neither engine spans two.
+  solo_only: true
+  cluster_only: false
+
+params:
+  # Host and port only: neither engine maps anything else.
+  port: 8000
+  host: 0.0.0.0
+
+engines:
+  vllm-omni:
+    # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
+    # used): 45 GiB of the node in use at the peak, less the 5 the host
+    # itself held.
+    memory_gib: 40
+    # The name clients send as `model`: the repository id.
+    args: --served-model-name FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers
+  sglang-diffusion:
+    # 66 GiB at the peak, less the 5 the host held.
+    memory_gib: 61
+    args: --served-model-name FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers
+
+# Requests: as in wan2.2-ti2v-5b.yaml, with `num_inference_steps=3`. The
+# servers do not take the step count from the checkpoint; left out, a request
+# runs the base model's 50 steps on a model distilled for three.
+#
+# Run on one DGX Spark, 2026-12-09, through spark-pulse 2.10.0.dev with this
+# recipe as a local one. Three frames of each clip were looked at.
+# Text to video, 1280x704, 24 fps, 3 s (73 frames), 3 steps:
+#   - vllm-omni (vllm/vllm-omni:v0.34.0): ready 101 s after the start; 66 s
+#     for the clip; 35.7 GB of GPU memory and 45 GiB of the node at the peak.
+#   - sglang-diffusion (lmsysorg/sglang:v1.0.0-cu130): ready in 119 s; 111 s
+#     for the clip; 34.2 GB of GPU memory and 66 GiB of the node at the peak.
+#   - Both clips: the subject moves as asked, slightly soft and stylised
+#     against the base model at 50 steps.
+# Not run: image to video, clips longer than 3 s, more steps than three.
+#
+# Deliberately NOT set, and why: no mods and nothing about steps, frames or
+# size, as in wan2.2-ti2v-5b.yaml.

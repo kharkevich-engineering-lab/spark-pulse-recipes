@@ -125,7 +125,7 @@ the two versioned schemas, dispatching on `recipe_version`.
 
 ## Recipes
 
-73 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
+77 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
 upstream's directory layout, plus one new NVFP4 recipe, two llama.cpp ones, three
 embeddings ones (Qwen3-Embedding-4B and 8B and bge-m3, each run alone on
 one Spark), three Inkling 2 Mini ones on SGLang, eleven written and run
@@ -136,7 +136,10 @@ pictures, each run on one Spark on SGLang Diffusion, on vLLM-Omni or on both
 (FLUX.2 klein 4B and 9B, Z-Image Turbo, Qwen-Image-2512 and NVIDIA's NVFP4
 Qwen-Image, FLUX.1 dev, FLUX 3 Image Klein, and FLUX.2 dev in BF16 and in
 NVFP4), and four that serve video, run the same way (Wan 2.2 TI2V-5B,
-T2V-A14B and I2V-A14B, and LTX-2.5 with sound).
+T2V-A14B and I2V-A14B, and LTX-2.5 with sound), and four more video ones
+from the faster variants (FastWan 2.2 TI2V-5B distilled to three steps,
+TurboWan 2.2 I2V-A14B distilled to four, Wan-Animate 2 14B distilled, and
+NVIDIA's NVFP4 Wan 2.2 T2V-A14B).
 "Engines" is what the recipe declares, not what has been proven on hardware.
 
 | Path | Name | Model | Engines | Topology |
@@ -158,6 +161,7 @@ T2V-A14B and I2V-A14B, and LTX-2.5 with sound).
 | `diffusion-gemma-bf16.yaml` | Diffusion-Gemma-BF16 | google/diffusiongemma-26B-A4B-it | vllm | solo |
 | `diffusion-gemma-nvfp4-thinking.yaml` | Diffusion-Gemma-NVFP4-Thinking | nvidia/diffusiongemma-26B-A4B-it-NVFP4 | vllm | solo |
 | `diffusion-gemma-nvfp4.yaml` | Diffusion-Gemma-NVFP4 | nvidia/diffusiongemma-26B-A4B-it-NVFP4 | vllm | solo |
+| `fastwan2.2-ti2v-5b.yaml` | FastWan2.2-TI2V-5B (**serves video**) | FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers | **vllm-omni**, **sglang-diffusion** | solo |
 | `flux-3-image-klein.yaml` | FLUX-3-Image-Klein (**serves image**; gated, FLUX Kommunity License) | black-forest-labs/flux-3-image-klein | **sglang-diffusion**, **vllm-omni** | solo |
 | `flux.1-dev.yaml` | FLUX.1-dev (**serves image**; gated, non-commercial) | black-forest-labs/FLUX.1-dev | **sglang-diffusion**, **vllm-omni** | solo |
 | `flux.2-dev-nvfp4.yaml` | FLUX.2-dev-NVFP4 (**serves image**; non-commercial) | black-forest-labs/FLUX.2-dev-NVFP4 | **sglang-diffusion** | solo |
@@ -166,8 +170,8 @@ T2V-A14B and I2V-A14B, and LTX-2.5 with sound).
 | `flux.2-klein-9b.yaml` | FLUX.2-klein-9B (**serves image**; gated, non-commercial) | black-forest-labs/FLUX.2-klein-9B | **sglang-diffusion**, **vllm-omni** | solo |
 | `gemma4-12b-abliterated-nvfp4.yaml` | Gemma4-12B-Abliterated-NVFP4 (AEON-7) | AEON-7/Gemma-4-12B-it-AEON-Abliterated-K4-NVFP4 | vllm | solo |
 | `gemma4-12b-nvfp4-unsloth.yaml` | Gemma4-12B-NVFP4 (Unsloth) | unsloth/gemma-4-12b-it-NVFP4 | vllm | solo |
-| `gemma4-26b-a4b-nvfp4.yaml` | Gemma4-26B-A4B-NVFP4 | nvidia/Gemma-4-26B-A4B-NVFP4 | vllm | solo |
 | `gemma4-26b-a4b-nvfp4-nodraft.yaml` | Gemma4-26B-A4B-NVFP4 (no draft model, fixed KV) | nvidia/Gemma-4-26B-A4B-NVFP4 | vllm | solo |
+| `gemma4-26b-a4b-nvfp4.yaml` | Gemma4-26B-A4B-NVFP4 | nvidia/Gemma-4-26B-A4B-NVFP4 | vllm | solo |
 | `gemma4-26b-a4b-uncensored-nvfp4.yaml` | Gemma4-26B-A4B-Uncensored-NVFP4 (AEON-7) | AEON-7/Gemma-4-26B-A4B-it-Uncensored-NVFP4 | vllm | solo |
 | `gemma4-26b-a4b.yaml` | Gemma4-26B-A4B | google/gemma-4-26B-A4B-it | vllm, **sglang** | any |
 | `glm-4.7-flash-awq.yaml` | GLM-4.7-Flash-AWQ | cyankiwi/GLM-4.7-Flash-AWQ-4bit | vllm, **sglang** | any |
@@ -210,7 +214,10 @@ T2V-A14B and I2V-A14B, and LTX-2.5 with sound).
 | `qwen4-35b-a3b-uncensored-nvfp4.yaml` | Qwen4-35B-A3B-Uncensored-NVFP4 (dealignai) | dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4 | vllm | solo |
 | `step-3.7-flash-fp8.yaml` | Step-3.7-Flash-FP8 | stepfun-ai/Step-3.7-Flash-FP8 | vllm | cluster |
 | `step-3.7-flash-nvfp4.yaml` | Step-3.7-Flash-NVFP4 | stepfun-ai/Step-3.7-Flash-NVFP4 | vllm | cluster |
+| `turbowan2.2-i2v-a14b.yaml` | TurboWan2.2-I2V-A14B (**serves video**) | IPostYellow/TurboWan2.2-I2V-A14B-Diffusers | **sglang-diffusion** | solo |
+| `wan2.2-animate-2-14b-distilled.yaml` | Wan2.2-Animate-2-14B-Distilled (**serves video**) | Wan-AI/Wan2.2-Animate-2-14B-Distilled-Diffusers | **sglang-diffusion** | solo |
 | `wan2.2-i2v-a14b.yaml` | Wan2.2-I2V-A14B (**serves video**) | Wan-AI/Wan2.2-I2V-A14B-Diffusers | **sglang-diffusion** | solo |
+| `wan2.2-t2v-a14b-nvfp4.yaml` | Wan2.2-T2V-A14B-NVFP4 (**serves video**) | nvidia/Wan2.2-T2V-A14B-Diffusers-NVFP4 | **sglang-diffusion** | solo |
 | `wan2.2-t2v-a14b.yaml` | Wan2.2-T2V-A14B (**serves video**) | Wan-AI/Wan2.2-T2V-A14B-Diffusers | **sglang-diffusion**, **vllm-omni** | solo |
 | `wan2.2-ti2v-5b.yaml` | Wan2.2-TI2V-5B (**serves video**) | Wan-AI/Wan2.2-TI2V-5B-Diffusers | **vllm-omni**, **sglang-diffusion** | solo |
 | `z-image-turbo.yaml` | Z-Image-Turbo (**serves image**) | Tongyi-MAI/Z-Image-Turbo | **sglang-diffusion**, **vllm-omni** | solo |

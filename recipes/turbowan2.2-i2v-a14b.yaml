@@ -1,0 +1,57 @@
+# New recipe, not an upstream import. `serves: video`: see wan2.2-ti2v-5b.yaml
+# for what the field does, what it needs and how a client asks for a clip
+# (three calls, and minutes of waiting).
+#
+# https://huggingface.co/IPostYellow/TurboWan2.2-I2V-A14B-Diffusers
+# (Apache-2.0, 71 GB). Wan 2.2 I2V-A14B distilled to four steps with
+# TurboDiffusion's method, in diffusers layout: a clip that starts on a
+# picture, in minutes where the full model takes half an hour.
+recipe_version: "2"
+name: TurboWan2.2-I2V-A14B
+model: IPostYellow/TurboWan2.2-I2V-A14B-Diffusers
+description: >-
+  TurboWan 2.2 I2V A14B, Wan 2.2 I2V-A14B distilled to four steps, on one DGX
+  Spark with SGLang Diffusion through the engine's asynchronous videos API:
+  image to video, Apache-2.0. Send num_inference_steps=4. 81 frames at 16 fps
+  take 131 s, where the full I2V A14B at 40 steps takes about 28 minutes;
+  93 GB of the node in use at the peak. The clip takes the picture's shape.
+
+serves: video
+
+# SGLang Diffusion only: vLLM-Omni 0.34 has no pipeline for this checkpoint
+# ("Model class WanImageToVideoDmdPipeline not found in diffusion model
+# registry").
+engine: sglang-diffusion
+
+constraints:
+  # One node. The engine does not span two.
+  solo_only: true
+  cluster_only: false
+
+params:
+  port: 8000
+  host: 0.0.0.0
+
+engines:
+  sglang-diffusion:
+    # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
+    # used): 93 GiB of the node in use at the peak, less the 5 the host
+    # itself held. GPU processes peaked at 65.9 GB; the node figure is the
+    # one that decides what else fits.
+    memory_gib: 88
+    # The name clients send as `model`: the repository id.
+    args: --served-model-name IPostYellow/TurboWan2.2-I2V-A14B-Diffusers
+
+# Requests: as in wan2.2-i2v-a14b.yaml (an `input_reference` file is
+# required), with `num_inference_steps=4`. Left out, a request runs the full
+# model's step count on a model distilled for four.
+#
+# Run on one DGX Spark, 2026-12-09, through spark-pulse 2.10.0.dev with this
+# recipe as a local one, sglang-diffusion (lmsysorg/sglang:v1.0.0-cu130):
+# ready 306 s after the start; a square picture, 81 frames at 16 fps, 4 steps:
+# 131 s, 624x624. Three frames looked at: the clip starts on the picture and
+# the subject moves out of it, sharp; no loss against the full model was seen.
+# Not run: other picture shapes, more frames, more steps.
+#
+# Deliberately NOT set, and why: no mods and nothing about steps, frames or
+# size, as in wan2.2-ti2v-5b.yaml.

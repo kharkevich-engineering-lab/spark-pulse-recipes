@@ -1,0 +1,55 @@
+# New recipe, not an upstream import. `serves: video`: see wan2.2-ti2v-5b.yaml
+# for what the field does, what it needs and how a client asks for a clip
+# (three calls, and minutes of waiting).
+#
+# https://huggingface.co/nvidia/Wan2.2-T2V-A14B-Diffusers-NVFP4 (Apache-2.0,
+# 35 GB). NVIDIA's NVFP4 quantization of Wan 2.2 T2V-A14B (ModelOpt), in
+# diffusers layout: the 14B text to video model in a third of the memory.
+recipe_version: "2"
+name: Wan2.2-T2V-A14B-NVFP4
+model: nvidia/Wan2.2-T2V-A14B-Diffusers-NVFP4
+description: >-
+  Wan 2.2 T2V A14B quantized to NVFP4 by NVIDIA, on one DGX Spark with SGLang
+  Diffusion through the engine's asynchronous videos API: text to video,
+  Apache-2.0. 81 frames at 832x480 and 16 fps take 38 s a step (791 s at
+  20 steps), with 66 GB of the node in use against 85 to 94 GB for the BF16
+  weights.
+
+serves: video
+
+# SGLang Diffusion only: vLLM-Omni 0.34 fails at load. It reads ModelOpt's
+# FP8 quantization config only and refuses this checkpoint's 4-bit one
+# ("Cannot instantiate ModelOptFp8Config with kwargs {'config_groups': ...
+# 'num_bits': 4 ...}").
+engine: sglang-diffusion
+
+constraints:
+  # One node. The engine does not span two.
+  solo_only: true
+  cluster_only: false
+
+params:
+  port: 8000
+  host: 0.0.0.0
+
+engines:
+  sglang-diffusion:
+    # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
+    # used): 66 GiB of the node in use at the peak, less the 5 the host
+    # itself held. GPU processes peaked at 13.8 GB.
+    memory_gib: 61
+    # The name clients send as `model`: the repository id.
+    args: --served-model-name nvidia/Wan2.2-T2V-A14B-Diffusers-NVFP4
+
+# Requests: as in wan2.2-t2v-a14b.yaml.
+#
+# Run on one DGX Spark, 2026-12-09, through spark-pulse 2.10.0.dev with this
+# recipe as a local one, sglang-diffusion (lmsysorg/sglang:v1.0.0-cu130):
+# ready 297 s after the start; text to video, 832x480, 81 frames at 16 fps,
+# 20 steps: 791 s, 37.9 s a step against 43 for the BF16 weights on the same
+# engine. Three frames looked at: sharp, the scene as asked.
+# Not run: other sizes, more steps, a side-by-side look against BF16 on one
+# prompt.
+#
+# Deliberately NOT set, and why: no mods and nothing about steps, frames or
+# size, as in wan2.2-ti2v-5b.yaml.

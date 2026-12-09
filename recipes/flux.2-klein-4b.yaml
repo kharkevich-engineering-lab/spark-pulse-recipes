@@ -45,10 +45,21 @@ params:
 
 engines:
   sglang-diffusion:
+    # What a run takes from the node, in GiB. Neither engine has a memory
+    # fraction flag, so this is what spark-pulse claims for the run until it
+    # has measured one; a larger measured footprint then replaces it. Memory
+    # is unified on these machines, so the figure is what the NODE loses.
+    # Here it is the 9.4 GB of GPU memory measured below, rounded up to GiB;
+    # the node as a whole was not read for this run.
+    memory_gib: 10
     # The name clients send as `model`. Set to the repository id so that it
     # is the same on both engines and is what spark-pulse's own example sends.
     args: --served-model-name black-forest-labs/FLUX.2-klein-4B
   vllm-omni:
+    # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
+    # used): the 19.9 GB of GPU memory measured below, rounded up to GiB; the
+    # node as a whole was not read for this run.
+    memory_gib: 20
     # `--omni` and `--log-stats` are the engine spec's, not this recipe's.
     #
     # The server's default is 50 steps, which is about 26 s a picture for a
@@ -75,9 +86,6 @@ engines:
 #
 # Deliberately NOT set, and why:
 #
-#   - No memory figure. Neither engine has a fraction flag, so the run makes
-#     no claim before it starts and spark-pulse measures what it holds; the
-#     numbers above are what to leave free beside another run.
 #   - No mods. The runs above dropped the page cache before each start (the
 #     drop-caches mod): after a download or an image pull the page cache holds
 #     the node's free memory, and CUDA context creation then fails on unified

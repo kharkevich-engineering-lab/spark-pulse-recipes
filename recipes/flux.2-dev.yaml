@@ -46,6 +46,10 @@ params:
 
 engines:
   vllm-omni:
+    # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
+    # used): the node had about 4 GB left of 121, and the host itself holds 4.
+    # 111.6 GB of that was GPU memory.
+    memory_gib: 113
     # `--omni` and `--log-stats` are the engine spec's, not this recipe's.
     # The name clients send as `model` is the repository id.
     args: --served-model-name black-forest-labs/FLUX.2-dev
@@ -70,6 +74,5 @@ engines:
 # (deploy_ready_timeout_seconds); six minutes is inside that, on a node with
 # nothing else on it.
 #
-# No memory figure and no mods, for the reasons flux.2-klein-4b.yaml gives:
-# the run is measured rather than claimed, and the page cache has to be
-# dropped before a start that follows a download.
+# No mods, for the reason flux.2-klein-4b.yaml gives: the page cache has to
+# be dropped before a start that follows a download.

@@ -1,14 +1,22 @@
 # New recipe, not an upstream import. The first that serves something other
 # than chat: `serves: embedding` makes spark-pulse render `--runner pooling` for
-# vLLM, refuse the recipe on every engine that does not claim embeddings, and
-# keep the run out of the benchmarks (llama-benchy drives chat completions).
+# vLLM and refuse the recipe on every engine that does not claim embeddings.
 # It needs a spark-pulse that understands `serves`; an older one ignores the
-# field and starts a generative runner over an embedding checkpoint.
+# field and starts a generative runner over an embedding checkpoint. A
+# spark-pulse with the embedding benchmark times the run in texts a second;
+# one without it keeps the run out of the benchmarks, because llama-benchy
+# drives chat completions.
 #
-# Everything below is taken from the model card and config.json of
+# The settings are taken from the model card and config.json of
 # https://huggingface.co/Qwen/Qwen3-Embedding-4B (read 2026-10-06). Where a
 # setting is a judgement call rather than a documented one, the comment next to
-# it says so. Nothing here has been run on a Spark yet.
+# it says so.
+#
+# Run on one DGX Spark in December 2026, unchanged: ready 65 s after the engine
+# started, 13.3 GB of GPU memory held, 22.3 GB of the node's memory at the
+# peak. Requests of 16 texts of 128 words each came back at 60.1 texts a
+# second (3.76 requests, about 7,900 tokens), 2560 dimensions. It ran alone;
+# beside a chat model, the point of the recipe, it has not been run.
 #
 # What the checkpoint actually is:
 #   - A 4B text-embedding model on the Qwen3 base: 36 layers, hidden 2560,
@@ -72,9 +80,10 @@ params:
   #
   # So four full-length inputs at once, or a few dozen of the 256-1024-token
   # chunks a retrieval index is usually built from. 0.10 would also start
-  # (about 2.5 GiB of KV, two full inputs), but the 2 GiB overhead is an
-  # estimate nobody has measured on this hardware yet, and 0.12 keeps a
-  # failure-to-start margin for it. The chat model beside it must leave this
+  # (about 2.5 GiB of KV, two full inputs), but it has not been tried, and
+  # the 2 GiB overhead is still an estimate: the run at 0.12 held 13.3 GB of
+  # GPU memory in all, inside the budget, and says nothing of how it was
+  # split. 0.12 keeps a failure-to-start margin for it. The chat model beside it must leave this
   # much unclaimed: its own fraction plus 0.12 has to stay under what the node
   # can spare, and whichever starts second is the one that will find out.
   gpu_memory_utilization: 0.12

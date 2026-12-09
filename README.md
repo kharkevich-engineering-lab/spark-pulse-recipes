@@ -114,9 +114,10 @@ the two versioned schemas, dispatching on `recipe_version`.
 
 ## Recipes
 
-71 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
-upstream's directory layout, plus one new NVFP4 recipe, two llama.cpp ones, one
-embeddings one, three Inkling 2 Mini ones on SGLang, eleven written and run
+73 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
+upstream's directory layout, plus one new NVFP4 recipe, two llama.cpp ones, three
+embeddings ones (Qwen3-Embedding-4B and 8B and bge-m3, each run alone on
+one Spark), three Inkling 2 Mini ones on SGLang, eleven written and run
 on a two-Spark cluster (three base checkpoints and eight refusal-abliterated
 ones), four for Qwen4-35B-A3B on the vLLM project's Qwen4 image (one node
 and two; the stock checkpoint and an uncensored one), and nine that serve
@@ -138,6 +139,7 @@ T2V-A14B and I2V-A14B, and LTX-2.5 with sound).
 | `4x-spark-cluster/qwen3.5-397b-a17B-fp8.yaml` | Qwen3.5-397B-A17B-FP8 | Qwen/Qwen3.5-397B-A17B-FP8 | vllm | cluster, min 4 |
 | `4x-spark-cluster/qwen3.5-397b-int4-autoround.yaml` | Qwen3.5-397B-INT4-Autoround | Intel/Qwen3.5-397B-A17B-int4-AutoRound | vllm | cluster, min 4 |
 | `8x-spark-cluster/glm-5.2-nvfp4.yaml` | GLM-5.2-NVFP4 (TP=8) | nvidia/GLM-5.2-NVFP4 | vllm | cluster, min 8 |
+| `bge-m3.yaml` | bge-m3 (**serves embedding**) | BAAI/bge-m3 | vllm | solo |
 | `bonsai-2-27b-ternary.yaml` | Bonsai-2-27B (ternary, llama.cpp) | prism-ml/Ternary-Bonsai-2-27B-gguf | **llama-cpp** | any |
 | `deepseek-v4-flash-0731.yaml` | DeepSeek-V4-Flash-0731 | deepseek-ai/DeepSeek-V4-Flash-0731 | vllm | cluster |
 | `deepseek-v4-flash.yaml` | DeepSeek-V4-Flash | deepseek-ai/DeepSeek-V4-Flash | vllm | cluster |
@@ -179,6 +181,7 @@ T2V-A14B and I2V-A14B, and LTX-2.5 with sound).
 | `qwen3-coder-next-fp8.yaml` | Qwen3-Coder-Next-FP8 | Qwen/Qwen3-Coder-Next-FP8 | vllm | any |
 | `qwen3-coder-next-int4-autoround.yaml` | Qwen3-Coder-Next-int4-Autoround | Intel/Qwen3-Coder-Next-int4-AutoRound | vllm | solo |
 | `qwen3-embedding-4b.yaml` | Qwen3-Embedding-4B (**serves embedding**) | Qwen/Qwen3-Embedding-4B | vllm | solo |
+| `qwen3-embedding-8b.yaml` | Qwen3-Embedding-8B (**serves embedding**) | Qwen/Qwen3-Embedding-8B | vllm | solo |
 | `qwen3.5-122b-abliterated-nvfp4.yaml` | Qwen3.5-122B-Abliterated-NVFP4 | w341e/Qwen3.5-122B-A10B-abliterated-NVFP4 | vllm | cluster |
 | `qwen3.5-122b-fp8.yaml` | Qwen3.5-122B-FP8 | Qwen/Qwen3.5-122B-A10B-FP8 | vllm | cluster |
 | `qwen3.5-122b-int4-autoround.yaml` | Qwen3.5-122B-INT4-Autoround | Intel/Qwen3.5-122B-A10B-int4-AutoRound | vllm | any |

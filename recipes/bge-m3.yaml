@@ -1,0 +1,50 @@
+# New recipe, not an upstream import. An embedding model that is an encoder,
+# where the two Qwen3-Embedding recipes are decoders run for their last token:
+# `serves: embedding` makes spark-pulse render `--runner pooling` for vLLM, as
+# qwen3-embedding-4b.yaml explains.
+#
+# From the model's own config.json (read 2026-12-09): XLMRobertaModel, 24
+# layers, hidden 1024, 16 heads, float32, 8194 positions (8192 tokens); about
+# 568M parameters, 2.27 GB of weights. Dense vectors of 1024 dimensions, over
+# 100 languages, MIT. The model card also describes sparse and multi-vector
+# (ColBERT) output; only the dense vectors of /v1/embeddings were run here.
+#
+# Run on one DGX Spark in December 2026: ready 55 s after the engine started,
+# 1.6 GB of GPU memory held, 13.8 GB of the node's memory at the peak.
+# Requests of 16 texts of 128 words each came back at 321.9 texts a second
+# (20.1 requests, about 48,600 tokens), 1024 dimensions. The measured part
+# lasted one second, so that is a short sample, and GPU load and power were
+# not caught at all. It ran alone, not beside a chat model.
+recipe_version: "2"
+name: bge-m3
+model: BAAI/bge-m3
+description: >-
+  BAAI bge-m3 on vLLM's pooling runner: 1024-dimensional dense embeddings,
+  over 100 languages, 8192 tokens per input, MIT. A small encoder: under 2 GB
+  of GPU memory when run alone on one Spark.
+
+serves: embedding
+
+engine: vllm
+
+constraints:
+  # A 2.3 GB model; a second node would only add a network hop.
+  solo_only: true
+  cluster_only: false
+
+params:
+  # No port: the control plane allocates one that is free on the node, so the
+  # recipe can run next to a chat model that holds 8000.
+  host: 0.0.0.0
+  # 0.05 x 119 GiB = 6 GiB for 2.3 GB of weights and the activations of a
+  # batch. An encoder keeps no KV cache, so there is nothing to size by
+  # tokens. A judgement: the run held 1.6 GB, and a smaller fraction was not
+  # tried.
+  gpu_memory_utilization: 0.05
+  # The model's own limit.
+  max_model_len: 8192
+
+engines:
+  vllm:
+    image: vllm-node
+    # No args: `--runner pooling` comes from `serves`.

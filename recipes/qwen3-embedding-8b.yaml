@@ -1,0 +1,63 @@
+# New recipe, not an upstream import. The larger sibling of
+# qwen3-embedding-4b.yaml, which explains what `serves: embedding` does and
+# what the checkpoint family is; only what differs is said here.
+#
+# From the model's own config.json (read 2026-12-09): Qwen3ForCausalLM, 36
+# layers, hidden 4096, 32 query heads over 8 KV heads of 128, BF16 weights,
+# 15.15 GB of safetensors. `1_Pooling/config.json` declares last-token pooling
+# and 4096 dimensions. Matryoshka and instruction-aware like the 4B; 32K
+# context, Apache-2.0.
+#
+# Run on one DGX Spark in December 2026: ready 51 s after the engine started,
+# 22.5 GB of GPU memory held, 31.6 GB of the node's memory at the peak.
+# Requests of 16 texts of 128 words each came back at 34.5 texts a second
+# (2.15 requests, about 4,500 tokens), 4096 dimensions. On the same texts the
+# 4B gave 60.1 texts a second in 13.3 GB: the 8B is 1.74 times slower, holds
+# 9.2 GB more and took twice the energy per request. Whether its vectors
+# retrieve better was not measured. It ran alone, not beside a chat model.
+recipe_version: "2"
+name: Qwen3-Embedding-8B
+model: Qwen/Qwen3-Embedding-8B
+description: >-
+  Qwen3-Embedding-8B on vLLM's pooling runner: up to 4096-dimensional
+  embeddings (Matryoshka), instruction-aware queries, over 100 languages,
+  Apache-2.0. A fifth of a Spark's GPU memory, 8K tokens per input; about
+  half the speed of the 4B.
+
+serves: embedding
+
+engine: vllm
+
+constraints:
+  # A 15 GB model on a 128 GB node; see the 4B recipe for why not a cluster.
+  solo_only: true
+  cluster_only: false
+
+params:
+  # No port, as in the 4B recipe: the control plane allocates a free one.
+  host: 0.0.0.0
+  # gpu_memory_utilization is a fraction of the whole device as vLLM sees it,
+  # about 119 GiB on a GB10.
+  #
+  #   budget       0.20 x 119 GiB                         = 23.8 GiB
+  #   weights      15.15 GB of BF16 safetensors           = 14.1 GiB
+  #   overhead     as the 4B recipe guesses, a little
+  #                more for the wider layers              ~  2.5 GiB (judgement)
+  #   KV cache     what is left                           ~  7.2 GiB
+  #
+  #   KV per token  36 layers x 2 (K and V) x 8 KV heads
+  #                 x 128 head_dim x 2 bytes              = 144 KiB
+  #
+  # The same per token as the 4B, because the KV heads do not grow with the
+  # hidden size. So 8192 tokens are 1.125 GiB and the cache holds about six
+  # full-length inputs. The run held 22.5 GB of GPU memory in all, inside
+  # the budget; a smaller fraction was not tried.
+  gpu_memory_utilization: 0.20
+  # 8K, not the model's 32K, for the reason the 4B recipe gives. Raise it
+  # alongside gpu_memory_utilization, not instead of it.
+  max_model_len: 8192
+
+engines:
+  vllm:
+    image: vllm-node
+    # No args: `--runner pooling` comes from `serves`.

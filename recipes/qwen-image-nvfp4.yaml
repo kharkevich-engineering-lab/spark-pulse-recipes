@@ -44,9 +44,13 @@ params:
 engines:
   sglang-diffusion:
     # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
-    # used): the 17.5 GB of GPU memory measured below, rounded up to GiB; the
-    # node as a whole was not read for this run.
-    memory_gib: 18
+    # used): the node's own reading, not the GPU process's: a
+    # 2026-12-09 benchmark (spark-pulse next, 1024x1024, default steps) saw the
+    # node peak at 40.8 GB. That node's idle use was not read on its own, so
+    # the 5.2 GB of the other, identical node is assumed, which puts a run at
+    # about 36; 37 keeps room for that guess. The GPU process alone peaked at
+    # 20.1 GB, which is why the earlier figure of 18 was too low.
+    memory_gib: 37
     # The name clients send as `model`: the repository id.
     args: --served-model-name nvidia/Qwen-Image-NVFP4
   # SGLang Diffusion only. Quantised formats were not tried on vLLM-Omni, so

@@ -46,9 +46,12 @@ params:
 engines:
   sglang-diffusion:
     # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
-    # used): the 12.9 GB of GPU memory measured below, rounded up to GiB; the
-    # node as a whole was not read for this run.
-    memory_gib: 13
+    # used): the node's own reading, not the GPU process's: a
+    # 2026-12-09 benchmark (spark-pulse next, 1024x1024, default steps) saw the
+    # node peak at 26.4 GB against 5.2 GB with nothing running, so a run takes
+    # about 21; 22 keeps a little room. The GPU process alone peaked at 15.9 GB,
+    # which is why the earlier figure of 13 was too low.
+    memory_gib: 22
     # The name clients send as `model`: the repository id, on both engines.
     args: --served-model-name black-forest-labs/flux-3-image-klein
   vllm-omni:

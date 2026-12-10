@@ -1,0 +1,45 @@
+# New recipe, not an upstream import. Speech to text with speakers, on vLLM
+# (`serves: transcription`).
+#
+# NVIDIA Nemotron 3.5 Transcribe 30B-A4B NVFP4, NVIDIA's OpenMDW-1.1 licence.
+# It is a chat model that hears: it does not answer
+# `/v1/audio/transcriptions`, a request is a chat completion with the audio
+# as an `audio_url` part and the instruction in text, and it marks who speaks
+# when asked. Spark Pulse's transcription benchmark falls back to that form by
+# itself (`api: auto`).
+#
+# Run on one DGX Spark in December 2026: ready 197 s after the engine started,
+# 50.9 GiB of the node and 44.0 GiB of GPU memory; 0.075 s of work a second of
+# audio. FLEURS: 5.7 % word errors in Russian, 6.6 % in English, the best of
+# three in most other European languages and the languages of India. Speakers:
+# on two recordings joined as woman, man, woman, labels 0, 1, 0 in English; in
+# Russian the third part went missing. It once answered a Japanese clip with
+# an English summary despite being asked for Japanese.
+#
+# The model card's `--use-replayssm` and `--mamba-cache-mode` are refused by
+# this vLLM; it runs without them, without MTP and without the timestamp
+# middleware, so there are no word timings.
+recipe_version: "2"
+name: Nemotron 3.5 Transcribe NVFP4
+model: nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-NVFP4
+description: >-
+  Nemotron 3.5 Transcribe 30B-A4B NVFP4 on vLLM: transcripts with speaker
+  labels, Russian and English among its languages, asked through the chat API
+  with the audio attached. OpenMDW-1.1. About 51 GB of a Spark.
+serves: transcription
+engine: vllm
+constraints:
+  solo_only: true
+  cluster_only: false
+params:
+  port: 8000
+  host: 0.0.0.0
+  gpu_memory_utilization: 0.40
+  max_model_len: 16384
+engines:
+  vllm:
+    args: >-
+      --served-model-name nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-NVFP4
+      --trust-remote-code --kv-cache-dtype fp8 --no-enable-prefix-caching
+      --mm-processor-cache-gb 0 --no-async-scheduling
+      --reasoning-parser nemotron_v3 --trust-request-mm-kwargs

@@ -1,0 +1,43 @@
+# New recipe, not an upstream import. Text to speech in named voices on
+# vLLM-Omni's speech server (`serves: speech`, `POST /v1/audio/speech`).
+#
+# Qwen3-TTS 12Hz 1.7B CustomVoice, Apache-2.0: ten languages declared on the
+# model card (Chinese, English, Japanese, Korean, German, French, Russian,
+# Portuguese, Spanish, Italian), a set of named speakers listed by
+# `GET /v1/audio/voices`, and a description of the delivery in `instructions`.
+# A request must name a voice; `language` takes the language's English name
+# ("Russian", not "ru").
+#
+# Run on one DGX Spark in December 2026: ready 165 s after the engine started,
+# 16.0 GiB of the node and 8.5 GiB of GPU memory. A second of speech took 0.41 s
+# of work; streaming, the first sound came 58 ms after the request. Round trip
+# (synthesised, then transcribed by three recognisers, best of three): plain
+# sentences 0 % word errors in all ten languages; sentences with dates and
+# numbers 0 to 23 %, mostly digits against spelled-out numbers.
+#
+# The server is two stages (a language model and an audio decoder), each taking
+# 0.3 of the device unless told otherwise: about 72 GB for a 1.7B model. 0.08
+# each is what it ran at; `stages` renders that as `--stage-overrides`.
+recipe_version: "2"
+name: Qwen3-TTS 1.7B CustomVoice
+model: Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice
+description: >-
+  Qwen3-TTS 1.7B CustomVoice on vLLM-Omni: speech in ten languages, Russian
+  and English among them, in named voices, through the OpenAI speech API;
+  first sound in under 0.1 s when streaming. Apache-2.0. About 16 GB of a
+  Spark.
+serves: speech
+engine: vllm-omni
+constraints:
+  solo_only: true
+  cluster_only: false
+params:
+  port: 8000
+  host: 0.0.0.0
+engines:
+  vllm-omni:
+    args: --served-model-name Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice
+    stages:
+      - gpu_memory_utilization: 0.08
+      - gpu_memory_utilization: 0.08
+    memory_gib: 17

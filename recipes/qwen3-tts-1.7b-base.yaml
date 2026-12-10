@@ -1,0 +1,38 @@
+# New recipe, not an upstream import. Voice cloning on vLLM-Omni's speech
+# server (`serves: speech`). The sibling of qwen3-tts-1.7b-customvoice.yaml,
+# which says what the family is; only what differs is said here.
+#
+# Qwen3-TTS 12Hz 1.7B Base, Apache-2.0, the same ten languages. It has no named
+# voices: a request carries a short recording of the voice to copy
+# (`ref_audio`, a URL or data URI of 3-10 s) and what is said in it
+# (`ref_text`), with `task_type: Base`.
+#
+# Run on one DGX Spark in December 2026: ready 154 s after the engine started,
+# 16.2 GiB of the node and 8.5 GiB of GPU memory; 0.42 s of work a second of
+# speech, the first sound at 126 ms when streaming. Cloned from FLEURS
+# recordings, round trip 0 % on plain sentences in Russian and English, 23 %
+# (ru) and 5.9 % (en) on sentences with numbers. Whether the voice sounds like
+# the recording was not measured; pairs to listen to are in the trial notes.
+recipe_version: "2"
+name: Qwen3-TTS 1.7B Base
+model: Qwen/Qwen3-TTS-12Hz-1.7B-Base
+description: >-
+  Qwen3-TTS 1.7B Base on vLLM-Omni: speech in the voice of a few seconds of
+  recording sent with the request, in ten languages, Russian and English
+  among them, through the OpenAI speech API. Apache-2.0. About 16 GB of a
+  Spark.
+serves: speech
+engine: vllm-omni
+constraints:
+  solo_only: true
+  cluster_only: false
+params:
+  port: 8000
+  host: 0.0.0.0
+engines:
+  vllm-omni:
+    args: --served-model-name Qwen/Qwen3-TTS-12Hz-1.7B-Base
+    stages:
+      - gpu_memory_utilization: 0.08
+      - gpu_memory_utilization: 0.08
+    memory_gib: 17

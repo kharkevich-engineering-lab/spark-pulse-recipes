@@ -1,0 +1,38 @@
+# New recipe, not an upstream import. Speech to text on vLLM
+# (`serves: transcription`, `POST /v1/audio/transcriptions`, multipart with
+# `file`, `model` and optionally `language`).
+#
+# Qwen3-ASR 1.7B, Apache-2.0: thirty languages and Chinese dialects declared on
+# the model card; Ukrainian is not among them.
+#
+# Run on one DGX Spark in December 2026: ready 97 s after the engine started
+# (50 s with the image warm), 20.6 GiB of the node and 15.0 GiB of GPU memory;
+# 0.10 s of work a second of audio. On the FLEURS test set, ten recordings a
+# language: 2.6 % word errors in Russian, 2.8 % in English, the best of three
+# recognisers there and in most Romance and East Asian languages. On YouTube
+# clips with uploaded subtitles (noise, music, several voices) Whisper
+# large-v3-turbo did better in most languages.
+#
+# vLLM refuses audio over 600 s or 25 MB unless the engine's
+# VLLM_MAX_AUDIO_DECODE_DURATION_S and VLLM_MAX_AUDIO_CLIP_FILESIZE_MB say
+# otherwise (`env` below).
+recipe_version: "2"
+name: Qwen3-ASR 1.7B
+model: Qwen/Qwen3-ASR-1.7B
+description: >-
+  Qwen3-ASR 1.7B on vLLM: speech to text in thirty languages, Russian and
+  English among them (2.6 and 2.8 % word errors on FLEURS), through the OpenAI
+  transcription API. Apache-2.0. About 21 GB of a Spark.
+serves: transcription
+engine: vllm
+constraints:
+  solo_only: true
+  cluster_only: false
+params:
+  port: 8000
+  host: 0.0.0.0
+  gpu_memory_utilization: 0.15
+  max_model_len: 8192
+engines:
+  vllm:
+    args: --served-model-name Qwen/Qwen3-ASR-1.7B

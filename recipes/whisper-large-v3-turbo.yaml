@@ -1,0 +1,34 @@
+# New recipe, not an upstream import. Speech to text on vLLM
+# (`serves: transcription`, `POST /v1/audio/transcriptions`).
+#
+# Whisper large-v3-turbo, MIT: about a hundred languages; it reads 30 s at a
+# time, which is why `max_model_len` is 448 (its decoder's limit), and vLLM
+# cuts longer audio into windows itself.
+#
+# Run on one DGX Spark in December 2026: ready 87 s after the engine started,
+# 15.2 GiB of the node and 11.3 GiB of GPU memory; 0.029 s of work a second of
+# audio, the fastest of three recognisers. FLEURS, ten recordings a language:
+# 3.1 % word errors in Russian, 3.8 % in English, 5.8 % in Ukrainian; it fails
+# in Khmer, Lao and Burmese (over 100 % character errors) and is weak in
+# Maltese, Marathi, Telugu and Bengali (57-77 %). On YouTube clips with
+# uploaded subtitles it was the best of the three in 11 of 18.
+recipe_version: "2"
+name: Whisper large-v3-turbo
+model: openai/whisper-large-v3-turbo
+description: >-
+  Whisper large-v3-turbo on vLLM: speech to text in about a hundred
+  languages through the OpenAI transcription API, the fastest recogniser here
+  and the steadiest on noisy speech. MIT. About 15 GB of a Spark.
+serves: transcription
+engine: vllm
+constraints:
+  solo_only: true
+  cluster_only: false
+params:
+  port: 8000
+  host: 0.0.0.0
+  gpu_memory_utilization: 0.10
+  max_model_len: 448
+engines:
+  vllm:
+    args: --served-model-name openai/whisper-large-v3-turbo

@@ -1,0 +1,42 @@
+# New recipe, not an upstream import. Songs on vLLM-Omni (`serves: music`). A
+# song is `POST /v1/audio/speech` with the lyrics as `input`, a description of
+# the song as `instructions` and the length as `max_new_tokens` (25 a second).
+#
+# MiniMax Music 3, MiniMax's own community licence: free use, a product built
+# on it must show "MiniMax-Music3" in its interface, more than USD 20 million a
+# year of revenue needs MiniMax's written permission, a hosted service must
+# keep safeguards against infringing use, and an acceptable use policy
+# applies (no impersonation, no undisclosed machine-made content in public,
+# no military use, among others). Russian is not among the languages on its
+# card.
+#
+# Run on one DGX Spark in December 2026: ready 198 s after the engine started,
+# 64.9 GiB of the node and 52.9 GiB of GPU memory. An English song of 39.5 s
+# took 215 s, an instrumental of 44.9 s 247 s; neither silent nor clipped. A
+# recogniser heard the sung lines; the song ended with one line that was not
+# in the lyrics. It never makes exactly the length asked for.
+#
+# Two stages; the server's defaults (0.6 and 0.2) leave a GB10 little else.
+# It ran at 0.35 and 0.25.
+recipe_version: "2"
+name: MiniMax Music 3
+model: MiniMaxAI/MiniMax-Music3
+description: >-
+  MiniMax Music 3 on vLLM-Omni: songs with vocals up to about five minutes,
+  or instrumentals, from lyrics and a description. About four minutes for a
+  40 s song on one Spark, 65 GB of it. MiniMax community licence.
+serves: music
+engine: vllm-omni
+constraints:
+  solo_only: true
+  cluster_only: false
+params:
+  port: 8000
+  host: 0.0.0.0
+engines:
+  vllm-omni:
+    args: --served-model-name MiniMaxAI/MiniMax-Music3
+    stages:
+      - gpu_memory_utilization: 0.35
+      - gpu_memory_utilization: 0.25
+    memory_gib: 66

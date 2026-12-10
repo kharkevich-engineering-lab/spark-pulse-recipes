@@ -1,0 +1,35 @@
+# New recipe, not an upstream import. Text to speech and cloning on vLLM-Omni's
+# speech server (`serves: speech`), in the `vllm-omni/voxcpm` image: the vLLM
+# project's image plus OpenBMB's `voxcpm` package, which vLLM-Omni's VoxCPM2
+# support imports and the published image does not carry. Without it the
+# server stops at start.
+#
+# VoxCPM2, Apache-2.0: thirty languages declared on the model card, Russian and
+# English among them; cloning from a short recording as with Qwen3-TTS Base.
+#
+# Run on one DGX Spark in December 2026: ready 152 s after the engine started,
+# 18.2 GiB of the node and 12.5 GiB of GPU memory; 0.33 s of work a second of
+# speech, the first sound at 165 ms when streaming. Round trip, best of three
+# recognisers: plain sentences 0 % in 24 of the 27 languages that could be
+# checked, 5-7 % in Hebrew, Hindi and Swedish, 23 % in Swahili; with numbers
+# 0 to 50 %. Khmer, Lao and Burmese could not be checked (no recogniser here
+# reads them). No `stages`: its server ran at its own settings, one stage.
+recipe_version: "2"
+name: VoxCPM2
+model: openbmb/VoxCPM2
+description: >-
+  VoxCPM2 on vLLM-Omni with the voxcpm package: speech and voice cloning in
+  thirty languages, Russian and English among them, through the OpenAI speech
+  API. Apache-2.0. About 18 GB of a Spark.
+serves: speech
+engine: vllm-omni/voxcpm
+constraints:
+  solo_only: true
+  cluster_only: false
+params:
+  port: 8000
+  host: 0.0.0.0
+engines:
+  vllm-omni:
+    args: --served-model-name openbmb/VoxCPM2
+    memory_gib: 19

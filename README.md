@@ -125,7 +125,7 @@ the two versioned schemas, dispatching on `recipe_version`.
 
 ## Recipes
 
-77 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
+85 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
 upstream's directory layout, plus one new NVFP4 recipe, two llama.cpp ones, three
 embeddings ones (Qwen3-Embedding-4B and 8B and bge-m3, each run alone on
 one Spark), three Inkling 2 Mini ones on SGLang, eleven written and run
@@ -139,7 +139,12 @@ NVFP4), and four that serve video, run the same way (Wan 2.2 TI2V-5B,
 T2V-A14B and I2V-A14B, and LTX-2.5 with sound), and four more video ones
 from the faster variants (FastWan 2.2 TI2V-5B distilled to three steps,
 TurboWan 2.2 I2V-A14B distilled to four, Wan-Animate 2 14B distilled, and
-NVIDIA's NVFP4 Wan 2.2 T2V-A14B).
+NVIDIA's NVFP4 Wan 2.2 T2V-A14B), and eight that speak, listen and sing,
+each run on one Spark: three that speak on vLLM-Omni (Qwen3-TTS 1.7B with
+named voices and with cloning, and VoxCPM2 in the `vllm-omni/voxcpm` image),
+three that transcribe on vLLM (Qwen3-ASR 1.7B, Whisper large-v3-turbo, and
+NVIDIA's Nemotron 3.5 Transcribe with speakers), and two that make songs
+(MiniMax Music 3 on vLLM-Omni, ACE-Step 1.5 on its own engine).
 "Engines" is what the recipe declares, not what has been proven on hardware.
 
 | Path | Name | Model | Engines | Topology |
@@ -153,6 +158,7 @@ NVIDIA's NVFP4 Wan 2.2 T2V-A14B).
 | `4x-spark-cluster/qwen3.5-397b-a17B-fp8.yaml` | Qwen3.5-397B-A17B-FP8 | Qwen/Qwen3.5-397B-A17B-FP8 | vllm | cluster, min 4 |
 | `4x-spark-cluster/qwen3.5-397b-int4-autoround.yaml` | Qwen3.5-397B-INT4-Autoround | Intel/Qwen3.5-397B-A17B-int4-AutoRound | vllm | cluster, min 4 |
 | `8x-spark-cluster/glm-5.2-nvfp4.yaml` | GLM-5.2-NVFP4 (TP=8) | nvidia/GLM-5.2-NVFP4 | vllm | cluster, min 8 |
+| `ace-step-1.5.yaml` | ACE-Step 1.5 (**serves music**) | ACE-Music/Ace-Step1.5 | **ace-step** | solo |
 | `bge-m3.yaml` | bge-m3 (**serves embedding**) | BAAI/bge-m3 | vllm | solo |
 | `bonsai-2-27b-ternary.yaml` | Bonsai-2-27B (ternary, llama.cpp) | prism-ml/Ternary-Bonsai-2-27B-gguf | **llama-cpp** | any |
 | `deepseek-v4-flash-0731.yaml` | DeepSeek-V4-Flash-0731 | deepseek-ai/DeepSeek-V4-Flash-0731 | vllm | cluster |
@@ -184,19 +190,24 @@ NVIDIA's NVFP4 Wan 2.2 T2V-A14B).
 | `minimax-m2.5-awq.yaml` | MiniMax-M2.5-AWQ | cyankiwi/MiniMax-M2.5-AWQ-4bit | vllm | cluster |
 | `minimax-m2.7-awq.yaml` | MiniMax-M2.7-AWQ | cyankiwi/MiniMax-M2.7-AWQ-4bit | vllm | cluster |
 | `minimax-m2.7-uncensored-awq.yaml` | MiniMax-M2.7-Uncensored-AWQ | alonsoko/MiniMax-M2.7-BF16-ultra-uncensored-heretic-AWQ-W4A16 | vllm | cluster |
+| `minimax-music3.yaml` | MiniMax Music 3 (**serves music**) | MiniMaxAI/MiniMax-Music3 | **vllm-omni** | solo |
 | `nemotron-3-nano-nvfp4.yaml` | Nemotron-3-Nano-NVFP4 | nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4 | vllm | solo |
 | `nemotron-3-super-nvfp4.yaml` | Nemotron-3-Super-NVFP4-CUTLASS-Optimized | nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-NVFP4 | vllm | any |
 | `nemotron-3.5-lightning.yaml` | NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4 | nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4 | vllm | any |
 | `nemotron-3.5-super-vl-nvfp4-abliterated.yaml` | Nemotron-3.5-Super-VL-NVFP4-Abliterated | armin1/Nemotron-3.5-Super-VL-120B-A12B-NVFP4-abliterated | vllm | any |
 | `nemotron-3.5-super-vl-nvfp4.yaml` | Nemotron-3.5-Super-VL-NVFP4 | nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4 | vllm | any |
+| `nemotron-3.5-transcribe-nvfp4.yaml` | Nemotron 3.5 Transcribe NVFP4 (**serves transcription**) | nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-NVFP4 | vllm | solo |
 | `openai-gpt-oss-120b.yaml` | OpenAI-GPT-OSS-120B | openai/gpt-oss-120b | vllm | solo |
 | `qwen-image-2512.yaml` | Qwen-Image-2512 (**serves image**) | Qwen/Qwen-Image-2512 | **sglang-diffusion**, **vllm-omni** | solo |
 | `qwen-image-nvfp4.yaml` | Qwen-Image-NVFP4 (**serves image**; NVIDIA Open Model Agreement) | nvidia/Qwen-Image-NVFP4 | **sglang-diffusion** | solo |
 | `qwen2.5-0.5b-instruct-gguf.yaml` | Qwen2.5-0.5B-Instruct (GGUF, llama.cpp) | Qwen/Qwen2.5-0.5B-Instruct-GGUF | **llama-cpp** | solo |
+| `qwen3-asr-1.7b.yaml` | Qwen3-ASR 1.7B (**serves transcription**) | Qwen/Qwen3-ASR-1.7B | vllm | solo |
 | `qwen3-coder-next-fp8.yaml` | Qwen3-Coder-Next-FP8 | Qwen/Qwen3-Coder-Next-FP8 | vllm | any |
 | `qwen3-coder-next-int4-autoround.yaml` | Qwen3-Coder-Next-int4-Autoround | Intel/Qwen3-Coder-Next-int4-AutoRound | vllm | solo |
 | `qwen3-embedding-4b.yaml` | Qwen3-Embedding-4B (**serves embedding**) | Qwen/Qwen3-Embedding-4B | vllm | solo |
 | `qwen3-embedding-8b.yaml` | Qwen3-Embedding-8B (**serves embedding**) | Qwen/Qwen3-Embedding-8B | vllm | solo |
+| `qwen3-tts-1.7b-base.yaml` | Qwen3-TTS 1.7B Base (**serves speech**) | Qwen/Qwen3-TTS-12Hz-1.7B-Base | **vllm-omni** | solo |
+| `qwen3-tts-1.7b-customvoice.yaml` | Qwen3-TTS 1.7B CustomVoice (**serves speech**) | Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice | **vllm-omni** | solo |
 | `qwen3.5-122b-abliterated-nvfp4.yaml` | Qwen3.5-122B-Abliterated-NVFP4 | w341e/Qwen3.5-122B-A10B-abliterated-NVFP4 | vllm | cluster |
 | `qwen3.5-122b-fp8.yaml` | Qwen3.5-122B-FP8 | Qwen/Qwen3.5-122B-A10B-FP8 | vllm | cluster |
 | `qwen3.5-122b-int4-autoround.yaml` | Qwen3.5-122B-INT4-Autoround | Intel/Qwen3.5-122B-A10B-int4-AutoRound | vllm | any |
@@ -215,11 +226,13 @@ NVIDIA's NVFP4 Wan 2.2 T2V-A14B).
 | `step-3.7-flash-fp8.yaml` | Step-3.7-Flash-FP8 | stepfun-ai/Step-3.7-Flash-FP8 | vllm | cluster |
 | `step-3.7-flash-nvfp4.yaml` | Step-3.7-Flash-NVFP4 | stepfun-ai/Step-3.7-Flash-NVFP4 | vllm | cluster |
 | `turbowan2.2-i2v-a14b.yaml` | TurboWan2.2-I2V-A14B (**serves video**) | IPostYellow/TurboWan2.2-I2V-A14B-Diffusers | **sglang-diffusion** | solo |
+| `voxcpm2.yaml` | VoxCPM2 (**serves speech**) | openbmb/VoxCPM2 | **vllm-omni/voxcpm** | solo |
 | `wan2.2-animate-2-14b-distilled.yaml` | Wan2.2-Animate-2-14B-Distilled (**serves video**) | Wan-AI/Wan2.2-Animate-2-14B-Distilled-Diffusers | **sglang-diffusion** | solo |
 | `wan2.2-i2v-a14b.yaml` | Wan2.2-I2V-A14B (**serves video**) | Wan-AI/Wan2.2-I2V-A14B-Diffusers | **sglang-diffusion** | solo |
 | `wan2.2-t2v-a14b-nvfp4.yaml` | Wan2.2-T2V-A14B-NVFP4 (**serves video**) | nvidia/Wan2.2-T2V-A14B-Diffusers-NVFP4 | **sglang-diffusion** | solo |
 | `wan2.2-t2v-a14b.yaml` | Wan2.2-T2V-A14B (**serves video**) | Wan-AI/Wan2.2-T2V-A14B-Diffusers | **sglang-diffusion**, **vllm-omni** | solo |
 | `wan2.2-ti2v-5b.yaml` | Wan2.2-TI2V-5B (**serves video**) | Wan-AI/Wan2.2-TI2V-5B-Diffusers | **vllm-omni**, **sglang-diffusion** | solo |
+| `whisper-large-v3-turbo.yaml` | Whisper large-v3-turbo (**serves transcription**) | openai/whisper-large-v3-turbo | vllm | solo |
 | `z-image-turbo.yaml` | Z-Image-Turbo (**serves image**) | Tongyi-MAI/Z-Image-Turbo | **sglang-diffusion**, **vllm-omni** | solo |
 
 Two upstream names repeat (`Qwen3.5-397B-INT4-Autoround`, `Qwen36-35B-A3B`).

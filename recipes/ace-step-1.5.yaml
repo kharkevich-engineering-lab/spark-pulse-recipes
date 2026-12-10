@@ -1,0 +1,36 @@
+# New recipe, not an upstream import. Songs on ACE-Step 1.5's own server
+# (`serves: music`, engine `ace-step`), which is not OpenAI-shaped: a song is
+# a job, `POST /release_task` then `POST /query_result` until it is done; the
+# engine spec says what the fields are.
+#
+# ACE-Step 1.5, MIT, music free to use commercially per the model card: songs
+# with vocals in many languages (Russian and English sung here) and
+# instrumentals, 10 s to 10 min. The repository is ACE-Step's whole checkpoint
+# directory; the engine loads the turbo diffusion model and the 1.7B planning
+# language model from it.
+#
+# Run on one DGX Spark in December 2026: the server listens 5 s after start,
+# but the models are loaded by the first request, about 80 s more, so a run
+# reported ready has not loaded anything yet. 22.7 GiB of the node, 15.9 GiB of
+# GPU memory. 45 s songs in Russian and in English and a 45 s instrumental in
+# 12-15 s each once loaded; none silent or clipped. Its language model picks
+# its own tempo: asked 118, 84 and 78 BPM it wrote 100, 77 and 88. A few
+# Russian words came out wrong.
+recipe_version: "2"
+name: ACE-Step 1.5
+model: ACE-Music/Ace-Step1.5
+description: >-
+  ACE-Step 1.5 on its own server: songs with vocals in many languages,
+  Russian and English among them, and instrumentals, about 15 s for a 45 s
+  song on one Spark once its models are loaded, 23 GB of it. MIT.
+serves: music
+engine: ace-step
+constraints:
+  solo_only: true
+  cluster_only: false
+params:
+  port: 8001
+  host: 0.0.0.0
+engines:
+  ace-step:
+    memory_gib: 24

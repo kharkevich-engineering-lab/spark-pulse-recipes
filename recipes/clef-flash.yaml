@@ -17,15 +17,15 @@
 # every other model, so those two public sets may be in its training data;
 # BoolQ (0.92) and the Russian questions are the telling numbers. 93 ms for
 # one question, 189 ms for ten about one state; ready 155 s after start.
-# About 44 GiB of the node at a 0.35 memory fraction (39 GiB in the GPU
-# process).
+# At a 0.35 memory fraction the node peaked at 49.2 GB against about 4 GB
+# idle when run through spark-pulse (38 GB in the GPU process).
 recipe_version: "2"
 name: Cloudflare Clef-Flash
 model: Cloudflare/clef-flash
 description: >-
   Cloudflare's Clef-Flash (9B) on SGLang: answers typed questions about a
   state with calibrated probabilities in one pass at /v1/systemone, about
-  0.1 s a question on one Spark, about 44 GB of it. Apache-2.0.
+  0.1 s a question on one Spark, about 46 GB of it. Apache-2.0.
 serves: decision
 engine: sglang/clef
 constraints:
@@ -39,4 +39,4 @@ params:
   max_model_len: 8192
 engines:
   sglang:
-    memory_gib: 44
+    memory_gib: 46

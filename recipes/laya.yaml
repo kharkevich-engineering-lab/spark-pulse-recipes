@@ -1,0 +1,38 @@
+# New recipe, not an upstream import. A System 1 decision model (`serves:
+# decision`) on its own small server, engine `laya`: an encoder (ModernBERT
+# large for English, mmBERT base for many languages) with a decision head,
+# no text generated, at `POST /v1/systemone` (TypeSafe Jev's request shape).
+#
+# Laya, Apache-2.0. The repository holds three checkpoints and the server
+# loads all three: a request picks one with `model` — `english` (421M),
+# `multilingual` (322M) or `typed-decisions` — and any other value is routed
+# by language. The server applies the temperatures the authors ship with a
+# checkpoint; english and typed-decisions have fitted ones, multilingual's
+# are all 1.0, so its probabilities stay over-confident.
+#
+# Run on one DGX Spark in December 2026, on the same 790 questions as the
+# other decision recipes: 21 ms for one question and 29 ms for ten, about
+# 4 GiB of the node, ready in seconds. Accuracy 0.43-0.47, far below the
+# decoder models: it does not know ARC or HellaSwag and is weak in Russian.
+# Ask yes/no as a statement: "Is this review positive?" came back 0.0 for
+# every review, "This review is positive." gave 0.73 for praise and 0.0002
+# for a pan. Fit for routing and simple labels written as claims, with a
+# calibration of your own.
+recipe_version: "2"
+name: Laya
+model: convaiinnovations/laya
+description: >-
+  Laya's decision server: a small encoder that answers typed questions about
+  a state with probabilities in about 20 ms on one Spark, three checkpoints
+  (English, multilingual, typed decisions), about 4 GB. Apache-2.0.
+serves: decision
+engine: laya
+constraints:
+  solo_only: true
+  cluster_only: false
+params:
+  port: 8020
+  host: 0.0.0.0
+engines:
+  laya:
+    memory_gib: 4

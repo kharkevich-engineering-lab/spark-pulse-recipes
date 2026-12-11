@@ -11,8 +11,10 @@
 # are all 1.0, so its probabilities stay over-confident.
 #
 # Run on one DGX Spark in December 2026, on the same 790 questions as the
-# other decision recipes: 21 ms for one question and 29 ms for ten, about
-# 4 GiB of the node, ready in seconds. Accuracy 0.43-0.47, far below the
+# other decision recipes: 21 ms for one question and 29 ms for ten, ready in
+# seconds. Through spark-pulse, with all three checkpoints loaded, the node
+# peaked at 13.9 GB against about 4 GB idle (5.6 GB in the GPU process); the
+# trial run had loaded one. Accuracy 0.43-0.47, far below the
 # decoder models: it does not know ARC or HellaSwag and is weak in Russian.
 # Ask yes/no as a statement: "Is this review positive?" came back 0.0 for
 # every review, "This review is positive." gave 0.73 for praise and 0.0002
@@ -24,7 +26,7 @@ model: convaiinnovations/laya
 description: >-
   Laya's decision server: a small encoder that answers typed questions about
   a state with probabilities in about 20 ms on one Spark, three checkpoints
-  (English, multilingual, typed decisions), about 4 GB. Apache-2.0.
+  (English, multilingual, typed decisions), about 10 GB. Apache-2.0.
 serves: decision
 engine: laya
 constraints:
@@ -35,4 +37,4 @@ params:
   host: 0.0.0.0
 engines:
   laya:
-    memory_gib: 4
+    memory_gib: 10

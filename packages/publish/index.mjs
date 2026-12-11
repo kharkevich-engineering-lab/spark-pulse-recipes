@@ -87,6 +87,10 @@ function generateManifest(recipesDir, version) {
     lines.push(`      solo_only: ${q(summary.solo_only)}`);
     lines.push(`      cluster_only: ${q(summary.cluster_only)}`);
     lines.push(`      serves: ${q(summary.serves)}`);
+    // The recipe's file in this repository. The layer is titled for the
+    // display name, so without this a control plane could not install a
+    // recipe by the file name this repository and its README use.
+    lines.push(`      path: ${q(path)}`);
     if (summary.min_nodes !== null && summary.min_nodes !== undefined) {
       lines.push(`      min_nodes: ${q(summary.min_nodes)}`);
     }

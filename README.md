@@ -58,7 +58,8 @@ params, so `{{` and `}}` are literal braces (which is how the JSON blobs in
 `--speculative-config` survive).
 
 A v2 recipe may also say what it **serves**: `serves: chat` (the default when
-absent), `embedding`, `image`, `video` or `speech`. spark-pulse renders the
+absent), `embedding`, `image`, `video`, `speech`, `transcription`, `music`
+or `decision`. spark-pulse renders the
 runner the kind needs — `--runner pooling` for an embedding recipe on vLLM —
 refuses the recipe on an engine that does not serve that kind, and benchmarks
 only chat runs. The index and the published annotations carry `serves` for
@@ -79,7 +80,14 @@ and `host`. What differs is the client's side. The videos API is three calls
 (`POST /v1/videos` answers a job, `GET /v1/videos/{id}` is polled until it is
 `completed`, `GET /v1/videos/{id}/content` is the mp4), a clip takes minutes,
 and what to ask for — size, frames, frame rate, steps — is in each recipe's
-notes, because a recipe cannot change a request. `speech` is still reserved.
+notes, because a recipe cannot change a request. 
+`decision` is a System 1 decision model: a state and typed questions
+(choice, noul, score) in, probabilities out, in one forward pass and without
+text, at `POST /v1/systemone`, TypeSafe Jev's request shape. It is served by
+the `sglang/clef` variant (Clef checkpoints) and by the `laya` engine. Each
+recipe maps only `port` and `host` (and, on SGLang, the memory fraction and
+context); calibration is the server's, and a spark-pulse benchmark of a
+decision run reports how well calibrated it is.
 
 An engine block may say what a run takes: `engines.<name>.memory_gib`, in
 GiB. It is for engines that have no memory-fraction flag (both image and video
@@ -125,7 +133,7 @@ the two versioned schemas, dispatching on `recipe_version`.
 
 ## Recipes
 
-85 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
+87 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
 upstream's directory layout, plus one new NVFP4 recipe, two llama.cpp ones, three
 embeddings ones (Qwen3-Embedding-4B and 8B and bge-m3, each run alone on
 one Spark), three Inkling 2 Mini ones on SGLang, eleven written and run
@@ -144,7 +152,9 @@ each run on one Spark: three that speak on vLLM-Omni (Qwen3-TTS 1.7B with
 named voices and with cloning, and VoxCPM2 in the `vllm-omni/voxcpm` image),
 three that transcribe on vLLM (Qwen3-ASR 1.7B, Whisper large-v3-turbo, and
 NVIDIA's Nemotron 3.5 Transcribe with speakers), and two that make songs
-(MiniMax Music 3 on vLLM-Omni, ACE-Step 1.5 on its own engine).
+(MiniMax Music 3 on vLLM-Omni, ACE-Step 1.5 on its own engine), and two
+System 1 decision models, each run on one Spark (Cloudflare's Clef-Flash on
+the `sglang/clef` variant, Laya on its own engine).
 "Engines" is what the recipe declares, not what has been proven on hardware.
 
 | Path | Name | Model | Engines | Topology |
@@ -161,6 +171,7 @@ NVIDIA's Nemotron 3.5 Transcribe with speakers), and two that make songs
 | `ace-step-1.5.yaml` | ACE-Step 1.5 (**serves music**) | ACE-Music/Ace-Step1.5 | **ace-step** | solo |
 | `bge-m3.yaml` | bge-m3 (**serves embedding**) | BAAI/bge-m3 | vllm | solo |
 | `bonsai-2-27b-ternary.yaml` | Bonsai-2-27B (ternary, llama.cpp) | prism-ml/Ternary-Bonsai-2-27B-gguf | **llama-cpp** | any |
+| `clef-flash.yaml` | Cloudflare Clef-Flash (**serves decision**) | Cloudflare/clef-flash | **sglang/clef** | solo |
 | `deepseek-v4-flash-0731.yaml` | DeepSeek-V4-Flash-0731 | deepseek-ai/DeepSeek-V4-Flash-0731 | vllm | cluster |
 | `deepseek-v4-flash.yaml` | DeepSeek-V4-Flash | deepseek-ai/DeepSeek-V4-Flash | vllm | cluster |
 | `diffusion-gemma-bf16-thinking.yaml` | Diffusion-Gemma-BF16-Thinking | google/diffusiongemma-26B-A4B-it | vllm | solo |
@@ -185,6 +196,7 @@ NVIDIA's Nemotron 3.5 Transcribe with speakers), and two that make songs
 | `inkling-2-mini-uncensored.yaml` | Inkling-2-Mini-Uncensored | OpenUncensored/Inkling-2-Mini-Uncensored | **sglang** | solo |
 | `inkling-2-mini.yaml` | Inkling-2-Mini | thinkingmachines/Inkling-2-Mini | **sglang** | solo |
 | `inkling-small-nvfp4.yaml` | Inkling-Small-NVFP4 | thinkingmachines/Inkling-Small-NVFP4 | vllm | cluster |
+| `laya.yaml` | Laya (**serves decision**) | convaiinnovations/laya | **laya** | solo |
 | `ltx-2.5.yaml` | LTX-2.5 (**serves video**; gated, LTX-2.x community licence agreement) | Lightricks/LTX-2.5-Diffusers | **sglang-diffusion** | solo |
 | `minimax-m2-awq.yaml` | MiniMax-M2-AWQ | QuantTrio/MiniMax-M2-AWQ | vllm, **sglang** | cluster |
 | `minimax-m2.5-awq.yaml` | MiniMax-M2.5-AWQ | cyankiwi/MiniMax-M2.5-AWQ-4bit | vllm | cluster |

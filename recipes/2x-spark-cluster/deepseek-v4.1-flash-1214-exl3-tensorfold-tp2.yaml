@@ -1,0 +1,63 @@
+# Based on nixlab's model card and DeepSeek's (both read 2026-12-14):
+# https://huggingface.co/nixlab/DeepSeek-V4.1-Flash-1214-EXL3-2.9bpw
+# https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214
+#
+# Runs on the tensorfold/dsv41 engine: TensorFold's Zig engine for
+# DeepSeek-V4.1-Flash (bertholomus/TensorFold), two nodes only. Before the
+# first deploy, on both nodes:
+#   - the pack, whole (196 GiB). At a node's first start the engine writes that
+#     node's weight file from it into ~/.cache/tensorfold-dsv41 (106 GB, about
+#     six minutes); later starts load that file;
+#   - shards 47 and 48 of deepseek-ai/DeepSeek-V4.1-Flash-1214 in the Hugging
+#     Face cache, the Engram tables (189 GiB), which the pack does not hold:
+#     download that repository filtered to
+#     model-00047-of-00048.safetensors and model-00048-of-00048.safetensors.
+#     The 1017 checkpoint's shards have the same sizes and other contents.
+# That is about 490 GiB a node. Once a node has its weight file, the pack's
+# weight shards are no longer read there (its small files and the shard with
+# the vision tower still are).
+recipe_version: "2"
+name: DeepSeek-V4.1-Flash-1214 EXL3 2.9bpw (TensorFold, TP=2)
+model: nixlab/DeepSeek-V4.1-Flash-1214-EXL3-2.9bpw
+description: >-
+  DeepSeek's December checkpoint of V4.1 Flash (parallel tool calls, stronger
+  agentic and computer-use scores than 1017) as nixlab's EXL3 2.9 bpw pack on
+  two tensor-parallel TensorFold ranks over the ConnectX fabric: text and
+  images, thinking, DSpark drafting, a 524,288-token window, 4 requests at
+  once.
+
+engine: tensorfold/dsv41
+
+constraints:
+  solo_only: false
+  cluster_only: true
+  min_nodes: 2
+
+params:
+  port: 8000
+  host: 0.0.0.0
+  max_model_len: 524288
+  max_num_seqs: 4
+
+engines:
+  tensorfold:
+    # --engram names the original checkpoint whose shards 47 and 48 hold the
+    # Engram tables. The shape this pack was run at is the engine's default:
+    # 4 streams, rounds of 16 rows, a shared window of 1,048,576 positions
+    # (--streams, --round-rows, --window change it).
+    args: >-
+      --engram deepseek-ai/DeepSeek-V4.1-Flash-1214
+      --name DeepSeek-V4.1-Flash-1214
+
+# Measured on two DGX Sparks over RoCE (2026-12-14), one stream, on an image
+# built on the node from the engine's Dockerfile, weight files already made:
+#   ready               33 to 38 s after deploy
+#   decode, prose       68 tok/s Russian, 67 tok/s English (1000 and 861 tokens)
+#   decode, code        90 tok/s (a short function)
+#   decode, 700 tokens  75 to 80 tok/s
+#   tools               one call; three parallel calls in one reply
+#   images              8 of 8 colour squares named (PNG), and a JPEG
+#   memory              6 GiB left on a node while serving
+# Not run: a first start that writes the weight files from this pack (run
+# with the 1017 abliterated 2.9 bpw pack, which has the same layout: 372 s to
+# ready), long prompts, more than one stream.

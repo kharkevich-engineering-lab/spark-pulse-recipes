@@ -133,7 +133,7 @@ the two versioned schemas, dispatching on `recipe_version`.
 
 ## Recipes
 
-87 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
+88 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
 upstream's directory layout, plus one new NVFP4 recipe, two llama.cpp ones, three
 embeddings ones (Qwen3-Embedding-4B and 8B and bge-m3, each run alone on
 one Spark), three Inkling 2 Mini ones on SGLang, eleven written and run
@@ -154,11 +154,14 @@ three that transcribe on vLLM (Qwen3-ASR 1.7B, Whisper large-v3-turbo, and
 NVIDIA's Nemotron 3.5 Transcribe with speakers), and two that make songs
 (MiniMax Music 3 on vLLM-Omni, ACE-Step 1.5 on its own engine), and two
 System 1 decision models, each run on one Spark (Cloudflare's Clef-Flash on
-the `sglang/clef` variant, Laya on its own engine).
+the `sglang/clef` variant, Laya on its own engine), and one on the
+`tensorfold/dsv41` variant: DeepSeek-V4.1-Flash-1214 as an EXL3 2.9 bpw pack,
+run across two Sparks.
 "Engines" is what the recipe declares, not what has been proven on hardware.
 
 | Path | Name | Model | Engines | Topology |
 |---|---|---|---|---|
+| `2x-spark-cluster/deepseek-v4.1-flash-1214-exl3-tensorfold-tp2.yaml` | DeepSeek-V4.1-Flash-1214 EXL3 2.9bpw (TensorFold, TP=2) | nixlab/DeepSeek-V4.1-Flash-1214-EXL3-2.9bpw | **tensorfold** | cluster, min 2 |
 | `2x-spark-cluster/inkling-2-mini-uncensored-tp2.yaml` | Inkling-2-Mini-Uncensored (TP=2) | OpenUncensored/Inkling-2-Mini-Uncensored | **sglang** | cluster, min 2 |
 | `2x-spark-cluster/qwen4-35b-a3b-nvfp4-tp2.yaml` | Qwen4-35B-A3B-NVFP4 (TP=2) | local-inference-lab/Qwen4-35B-A3B-NVFP4 | vllm | cluster, min 2 |
 | `2x-spark-cluster/qwen4-35b-a3b-uncensored-nvfp4-tp2.yaml` | Qwen4-35B-A3B-Uncensored-NVFP4 (TP=2) (dealignai) | dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4 | vllm | cluster, min 2 |

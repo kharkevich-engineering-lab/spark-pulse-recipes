@@ -3,19 +3,20 @@
 # https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214
 #
 # Runs on the tensorfold/dsv41 engine: TensorFold's Zig engine for
-# DeepSeek-V4.1-Flash (bertholomus/TensorFold), two nodes only. Before the
-# first deploy, on both nodes:
+# DeepSeek-V4.1-Flash (bertholomus/TensorFold), two nodes only. A run reads two
+# repositories:
 #   - the pack, whole (196 GiB). At a node's first start the engine writes that
 #     node's weight file from it into ~/.cache/tensorfold-dsv41 (106 GB, about
 #     six minutes); later starts load that file;
-#   - shards 47 and 48 of deepseek-ai/DeepSeek-V4.1-Flash-1214 in the Hugging
-#     Face cache, the Engram tables (189 GiB), which the pack does not hold:
-#     download that repository filtered to
-#     model-00047-of-00048.safetensors and model-00048-of-00048.safetensors.
-#     The 1017 checkpoint's shards have the same sizes and other contents.
-# That is about 490 GiB a node. Once a node has its weight file, the pack's
-# weight shards are no longer read there (its small files and the shard with
-# the vision tower still are).
+#   - shards 47 and 48 of deepseek-ai/DeepSeek-V4.1-Flash-1214, the Engram
+#     tables (189 GiB), which the pack does not hold. `downloads` below names
+#     them. The 1017 checkpoint's shards have the same sizes and other contents.
+# That is about 490 GiB a node. A Spark Pulse that knows `downloads` fetches
+# both when a deploy finds them missing; an older one ignores the key, and
+# there the two shards have to be downloaded on both nodes by hand (the
+# repository above, filtered to the two file names).
+# Once a node has its weight file, the pack's weight shards are no longer read
+# there (its small files and the shard with the vision tower still are).
 recipe_version: "2"
 name: DeepSeek-V4.1-Flash-1214 EXL3 2.9bpw (TensorFold, TP=2)
 model: nixlab/DeepSeek-V4.1-Flash-1214-EXL3-2.9bpw
@@ -27,6 +28,14 @@ description: >-
   once.
 
 engine: tensorfold/dsv41
+
+# The Engram tables: two shards of the original checkpoint, found by the
+# engine in the Hugging Face cache (--engram below names the repository).
+downloads:
+  - repo: deepseek-ai/DeepSeek-V4.1-Flash-1214
+    patterns:
+      - model-00047-of-00048.safetensors
+      - model-00048-of-00048.safetensors
 
 constraints:
   solo_only: false

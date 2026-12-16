@@ -100,6 +100,13 @@ memory in use less the 4 GiB the host itself holds, otherwise the GPU figure
 rounded up, and each recipe says which. The field is optional, is ignored for
 an engine that takes a fraction, and an older spark-pulse ignores it.
 
+A recipe may name other repositories a run needs beside its model: `downloads`,
+a list of `repo` and optional `patterns` (which files; absent is the whole
+repository). A spark-pulse that knows the key downloads them with the model
+when a deploy finds them missing and waits for all of them; an older one
+ignores it, and there they are the operator's to download. The engine finds
+them in the Hugging Face cache.
+
 **Not every image or video model here is open.** Three of the nine image
 recipes and three of the four video recipes are Apache-2.0. The others say so at the top of the file, under `LICENCE AND
 ACCESS` (or `LICENCE`): which licence, what it allows as far as the recipe

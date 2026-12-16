@@ -328,7 +328,8 @@ node packages/validate/index.mjs                        # validate every recipe
 node packages/validate/index.mjs --dir recipes/x.yaml   # or one file/directory
 node packages/inventory/index.mjs                       # write index.yaml
 node packages/publish/index.mjs --dry-run               # print the OCI manifest
-node packages/publish/index.mjs --version 1.2.0         # push via `ds porter`
+node packages/publish/index.mjs --version 1.2.0         # push to the registry
+node --test packages/publish/                           # check the published layout
 ```
 
 | Package | What it does |
@@ -337,7 +338,7 @@ node packages/publish/index.mjs --version 1.2.0         # push via `ds porter`
 | `packages/lib/recipes.mjs` | Recipe discovery and summarising, shared by the other three so they always see the same files and read the same fields. |
 | `packages/validate/index.mjs` | Validates against `schemas/recipe.schema.json` with a Draft-07 subset validator (`$ref` via an `$id` registry, `oneOf`, `enum`, `propertyNames`, `dependencies`, `additionalProperties`). Walks the tree by default and reports every failure. |
 | `packages/inventory/index.mjs` | Writes `index.yaml`: one entry per recipe with `name`, `artifactName`, `container`, `model`, `description`, `recipe_version`, `engines`, `solo_only`, `cluster_only`, `min_nodes`, `artifactRef` and `path`. Generated, not committed. |
-| `packages/publish/index.mjs` | Builds the `ds porter` manifest and pushes. Per-recipe annotations carry the metadata spark-pulse's OCI browser reads without pulling any YAML. |
+| `packages/publish/index.mjs` | Builds the collection and pushes it to the registry over its HTTP API, eight recipes at a time, in the layout `ds porter` published (it replaced `ds porter push`, which `ds` stops after five minutes). Per-recipe annotations carry the metadata spark-pulse's OCI browser reads without pulling any YAML. |
 
 Artifact names come from the path below `recipes/`, with `/` replaced by `-`,
 because three different recipes share the basename

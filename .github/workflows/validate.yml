@@ -36,3 +36,6 @@ jobs:
 
       - name: Build the publish manifest
         run: node packages/publish/index.mjs --dry-run
+
+      - name: Check the published layout
+        run: node --test packages/publish/

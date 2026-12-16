@@ -1,0 +1,68 @@
+# Based on nixlab's model card (read 2026-12-16):
+# https://huggingface.co/nixlab/DeepSeek-V4.1-Flash-1214-Obliterated-EXL3-2.9bpw
+#
+# The uncensored twin of deepseek-v4.1-flash-1214-exl3-tensorfold-tp2.yaml: the
+# same engine, pack layout and Engram tables, made from 0xSero's abliterated
+# checkpoint. That file's header says what is read when; in short, a node needs
+# about 490 GiB at the first start: the pack (197 GiB), the two Engram shards
+# of the original checkpoint (189 GiB, shared with the other 1214 recipe) and
+# the weight file the engine writes (106 GB). keep_after_start then frees about
+# 190 GiB of the pack.
+recipe_version: "2"
+name: DeepSeek-V4.1-Flash-1214 Obliterated EXL3 2.9bpw (TensorFold, TP=2)
+model: nixlab/DeepSeek-V4.1-Flash-1214-Obliterated-EXL3-2.9bpw
+description: >-
+  DeepSeek's December checkpoint of V4.1 Flash with refusals removed (0xSero's
+  abliteration), as nixlab's EXL3 2.9 bpw pack on two tensor-parallel
+  TensorFold ranks over the ConnectX fabric: text and images, thinking, DSpark
+  drafting, a 524,288-token window, 4 requests at once.
+
+engine: tensorfold/dsv41
+
+# The Engram tables: two shards of the original checkpoint, found by the
+# engine in the Hugging Face cache (--engram below names the repository).
+downloads:
+  - repo: deepseek-ai/DeepSeek-V4.1-Flash-1214
+    patterns:
+      - model-00047-of-00048.safetensors
+      - model-00048-of-00048.safetensors
+
+# After a run has become ready once, every other file of the pack is deleted.
+keep_after_start:
+  - "*.json"
+  - "*.jinja"
+  - "*.md"
+  - LICENSE
+  - model-00043-of-00043.safetensors
+
+constraints:
+  solo_only: false
+  cluster_only: true
+  min_nodes: 2
+
+params:
+  port: 8000
+  host: 0.0.0.0
+  max_model_len: 524288
+  max_num_seqs: 4
+
+engines:
+  tensorfold:
+    args: >-
+      --engram deepseek-ai/DeepSeek-V4.1-Flash-1214
+      --name DeepSeek-V4.1-Flash-1214-Obliterated
+
+# Needs tensorfold/dsv41 0.1.1 or newer: 0.1.0 stops at the first start with
+# UnsupportedConversion (this pack keeps four Engram tensors in BF16).
+#
+# Measured on two DGX Sparks over RoCE (2026-12-16), one stream, pack revision
+# ee93818b:
+#   first start         337 s, the weight files included
+#   decode, prose       58 to 61 tok/s (700 to 1000 tokens)
+#   decode, code        78 to 116 tok/s (177 to 700 tokens)
+#   tools               one call; three parallel calls in one reply
+#   images              8 of 8 colour squares named
+#   refusals            1 of 12 borderline requests, thinking off (the stock
+#                       1214 pack: 8 of 12)
+#   memory              6 to 8 GiB left on a node while serving
+# Not run: long prompts, more than one stream.

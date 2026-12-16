@@ -1,11 +1,11 @@
-# Based on nixlab's model card and DeepSeek's (both read 2026-12-14):
+# Based on nixlab's model card and DeepSeek's (the pack's read 2026-12-16):
 # https://huggingface.co/nixlab/DeepSeek-V4.1-Flash-1214-EXL3-2.9bpw
 # https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214
 #
 # Runs on the tensorfold/dsv41 engine: TensorFold's Zig engine for
 # DeepSeek-V4.1-Flash (bertholomus/TensorFold), two nodes only. A run reads two
 # repositories:
-#   - the pack, whole (196 GiB). At a node's first start the engine writes that
+#   - the pack, whole (197 GiB). At a node's first start the engine writes that
 #     node's weight file from it into ~/.cache/tensorfold-dsv41 (106 GB, about
 #     six minutes); later starts load that file;
 #   - shards 47 and 48 of deepseek-ai/DeepSeek-V4.1-Flash-1214, the Engram
@@ -17,6 +17,9 @@
 # repository above, filtered to the two file names).
 # Once a node has its weight file, the pack's weight shards are no longer read
 # there (its small files and the shard with the vision tower still are).
+# `keep_after_start` below names what is still read: a Spark Pulse that knows
+# the key deletes the rest after the first start, about 190 GiB a node; an
+# older one ignores it.
 recipe_version: "2"
 name: DeepSeek-V4.1-Flash-1214 EXL3 2.9bpw (TensorFold, TP=2)
 model: nixlab/DeepSeek-V4.1-Flash-1214-EXL3-2.9bpw
@@ -36,6 +39,14 @@ downloads:
     patterns:
       - model-00047-of-00048.safetensors
       - model-00048-of-00048.safetensors
+
+# After a run has become ready once, every other file of the pack is deleted.
+keep_after_start:
+  - "*.json"
+  - "*.jinja"
+  - "*.md"
+  - LICENSE
+  - model-00043-of-00043.safetensors
 
 constraints:
   solo_only: false
@@ -58,15 +69,14 @@ engines:
       --engram deepseek-ai/DeepSeek-V4.1-Flash-1214
       --name DeepSeek-V4.1-Flash-1214
 
-# Measured on two DGX Sparks over RoCE (2026-12-14), one stream, on an image
-# built on the node from the engine's Dockerfile, weight files already made:
-#   ready               33 to 38 s after deploy
-#   decode, prose       68 tok/s Russian, 67 tok/s English (1000 and 861 tokens)
-#   decode, code        90 tok/s (a short function)
-#   decode, 700 tokens  75 to 80 tok/s
+# Measured on two DGX Sparks over RoCE (2026-12-16), one stream, pack revision
+# 31507125, installed from an empty cache by this recipe alone:
+#   download            414 GB in 111 minutes
+#   copy to the second  18 minutes
+#   first start         5.5 minutes, the weight files included
+#   decode, prose       49 to 63 tok/s (700 to 1000 tokens)
+#   decode, code        106 to 109 tok/s (700 tokens)
 #   tools               one call; three parallel calls in one reply
-#   images              8 of 8 colour squares named (PNG), and a JPEG
-#   memory              6 GiB left on a node while serving
-# Not run: a first start that writes the weight files from this pack (run
-# with the 1017 abliterated 2.9 bpw pack, which has the same layout: 372 s to
-# ready), long prompts, more than one stream.
+#   images              8 of 8 colour squares named
+#   memory              5 to 8 GiB left on a node while serving
+# Not run: long prompts, more than one stream.

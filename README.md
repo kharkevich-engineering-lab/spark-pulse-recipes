@@ -140,7 +140,7 @@ the two versioned schemas, dispatching on `recipe_version`.
 
 ## Recipes
 
-89 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
+91 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
 upstream's directory layout, plus one new NVFP4 recipe, two llama.cpp ones, three
 embeddings ones (Qwen3-Embedding-4B and 8B and bge-m3, each run alone on
 one Spark), three Inkling 2 Mini ones on SGLang, eleven written and run
@@ -171,6 +171,7 @@ as EXL3 2.9 bpw packs, run across two Sparks.
 | `2x-spark-cluster/deepseek-v4.1-flash-1214-exl3-tensorfold-tp2.yaml` | DeepSeek-V4.1-Flash-1214 EXL3 2.9bpw (TensorFold, TP=2) | nixlab/DeepSeek-V4.1-Flash-1214-EXL3-2.9bpw | **tensorfold** | cluster, min 2 |
 | `2x-spark-cluster/deepseek-v4.1-flash-1214-obliterated-exl3-tensorfold-tp2.yaml` | DeepSeek-V4.1-Flash-1214 Obliterated EXL3 2.9bpw (TensorFold, TP=2) | nixlab/DeepSeek-V4.1-Flash-1214-Obliterated-EXL3-2.9bpw | **tensorfold** | cluster, min 2 |
 | `2x-spark-cluster/inkling-2-mini-uncensored-tp2.yaml` | Inkling-2-Mini-Uncensored (TP=2) | OpenUncensored/Inkling-2-Mini-Uncensored | **sglang** | cluster, min 2 |
+| `2x-spark-cluster/muse-glimmer-1.5-30b-nvfp4-dflash2-tp2.yaml` | Muse Glimmer 1.5 30B NVFP4 + DFlash-2 draft (TP=2) | meta-models/Muse-Glimmer-1.5-30B-NVFP4 | vllm | cluster, min 2 |
 | `2x-spark-cluster/qwen4-35b-a3b-nvfp4-tp2.yaml` | Qwen4-35B-A3B-NVFP4 (TP=2) | local-inference-lab/Qwen4-35B-A3B-NVFP4 | vllm | cluster, min 2 |
 | `2x-spark-cluster/qwen4-35b-a3b-uncensored-nvfp4-tp2.yaml` | Qwen4-35B-A3B-Uncensored-NVFP4 (TP=2) (dealignai) | dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4 | vllm | cluster, min 2 |
 | `3x-spark-cluster/qwen3.5-397b-int4-autoround.yaml` | Qwen3.5-397B-INT4-Autoround (PP=3) | Intel/Qwen3.5-397B-A17B-int4-AutoRound | vllm | cluster, min 3 |
@@ -214,6 +215,7 @@ as EXL3 2.9 bpw packs, run across two Sparks.
 | `minimax-m2.7-awq.yaml` | MiniMax-M2.7-AWQ | cyankiwi/MiniMax-M2.7-AWQ-4bit | vllm | cluster |
 | `minimax-m2.7-uncensored-awq.yaml` | MiniMax-M2.7-Uncensored-AWQ | alonsoko/MiniMax-M2.7-BF16-ultra-uncensored-heretic-AWQ-W4A16 | vllm | cluster |
 | `minimax-music3.yaml` | MiniMax Music 3 (**serves music**) | MiniMaxAI/MiniMax-Music3 | **vllm-omni** | solo |
+| `muse-glimmer-1.5-30b-nvfp4-dflash2.yaml` | Muse Glimmer 1.5 30B NVFP4 + DFlash-2 draft | meta-models/Muse-Glimmer-1.5-30B-NVFP4 | vllm | solo |
 | `nemotron-3-nano-nvfp4.yaml` | Nemotron-3-Nano-NVFP4 | nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4 | vllm | solo |
 | `nemotron-3-super-nvfp4.yaml` | Nemotron-3-Super-NVFP4-CUTLASS-Optimized | nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-NVFP4 | vllm | any |
 | `nemotron-3.5-lightning.yaml` | NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4 | nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4 | vllm | any |

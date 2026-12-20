@@ -1,0 +1,74 @@
+# New recipe, not an upstream import.
+# https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-NVFP4
+recipe_version: "2"
+name: Muse Glimmer 1.5 30B NVFP4 + DFlash-2 draft
+model: meta-models/Muse-Glimmer-1.5-30B-NVFP4
+description: >-
+  Meta's 30B open-weight model for agent and coding work, as its own
+  quantisation-aware NVFP4 checkpoint (17.4 GB) with the DFlash-2 draft model,
+  on one DGX Spark with a 262,144-token window, image and video input and
+  16 requests at once.
+
+# The engine variant is part of the recipe because no vLLM release carries
+# Muse Glimmer 1.5 yet: vllm/muse-glimmer is the stock image plus the open
+# vLLM pull request 75696.
+engine: vllm/muse-glimmer
+
+# The draft model, read by --speculative-config below from the Hugging Face
+# cache.
+downloads:
+  - repo: meta-models/Muse-Glimmer-1.5-30B-NVFP4-assistant
+
+constraints:
+  solo_only: true
+  cluster_only: false
+
+params:
+  port: 8000
+  host: 0.0.0.0
+  tensor_parallel: 1
+  gpu_memory_utilization: 0.7
+  max_model_len: 262144
+  max_num_batched_tokens: 16384
+  max_num_seqs: 16
+
+engines:
+  vllm:
+    args: >-
+      --kv-cache-memory-bytes 40G --skip-mm-profiling --kv-cache-dtype auto
+      --enable-chunked-prefill --async-scheduling --enable-prefix-caching
+      --reasoning-parser muse_glimmer --tool-call-parser muse_glimmer
+      --enable-auto-tool-choice
+      --limit-mm-per-prompt '{{"image":4,"video":1,"audio":0}}'
+      --speculative-config '{{"method":"dflash","model":"meta-models/Muse-Glimmer-1.5-30B-NVFP4-assistant","num_speculative_tokens":15}}'
+  # vLLM only: the variant image, a fixed KV cache size and vLLM's parsers.
+
+# Flags, and where each comes from:
+#   - the muse_glimmer parsers, --kv-cache-dtype auto and the DFlash-2
+#     speculative config with 15 draft tokens are the vLLM command of Meta's
+#     getting-started guide for this checkpoint.
+#   - --skip-mm-profiling and a fixed --kv-cache-memory-bytes: as for every
+#     vision model on a GB10 in this repo, so start-up cannot take all of the
+#     node's unified memory.
+#   - max_num_seqs 16: one request runs at about the same speed alone or among
+#     four, so a limit of 4 only made the rest wait (15 to 20 s to the first
+#     token at 8 requests); at 16 the first token comes in about 1 s.
+#   - Sampling (temperature 1.0, top_p 0.95, top_k 64) comes from the
+#     checkpoint's generation_config.json. Reasoning effort is the model's
+#     default, xhigh; a request can lower it with reasoning_effort.
+#   - The guide's 4-bit KV cache (nvfp4_swa_fp8) is not in this vLLM build.
+#   - The window is 262,144, not the model's 1M+: longer was not tried.
+#
+# Run on one of two DGX Sparks, 2026-12-20, with the variant's files applied
+# as a mod over vllm:0.4.0: ready in 7 minutes, 47 GiB of the node left.
+# Single stream: 24 tok/s on prose, 33 on code. 16 streams together: 174 and
+# 226. Prefill about 2,080 tok/s.
+# Text, tool calls, image input (colours at four sizes, text in a picture,
+# shapes) and video input (a three-scene clip) working. Audio is not an input
+# of this model.
+# Our 109-task suite: 104. Four of the five misses are coding tasks where the
+# reasoning ran to the 16,000-token limit before an answer.
+# The published vllm/muse-glimmer 0.1.0 image started this recipe the same day
+# and answered text, a tool call and pictures.
+# Two nodes are faster for a single stream: see
+# 2x-spark-cluster/muse-glimmer-1.5-30b-nvfp4-dflash2-tp2.yaml.

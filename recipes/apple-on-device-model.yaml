@@ -1,0 +1,38 @@
+# New recipe, not an upstream import. The language model macOS 27 ships, on an
+# Apple silicon Mac: the engine (`apple`) is Spark Pulse's agent in front of
+# Apple's own `/usr/bin/fm serve`, and the model is part of macOS, so nothing
+# is downloaded (`model: none`).
+#
+# LICENCE AND ACCESS: Apple's terms, not an open licence. The operator reads
+# and accepts them on the Mac, for every user of it, with `sudo fm license`;
+# Spark Pulse never does that, and its pre-flight blocks the run until it is
+# done. The terms limit programmatic use of Apple's models. Whether serving
+# other machines is allowed is the operator's to judge.
+#
+# Needs macOS 27, Apple Intelligence on, and a Spark Pulse that runs engines on
+# a Mac (2.14 or later). Name the Mac when deploying.
+#
+# Run on a Mac mini (M6, 16 GB, macOS 27.0.1) in December 2026, through Spark
+# Pulse: running 1.9 s after the deploy, first streamed text after 0.75 s.
+# About 49 tok/s, measured through Apple's framework. Limits, as measured:
+# - a context of 8,192 tokens; a longer prompt is an error, not a cut;
+# - one request at a time: four at once finished after 4, 9, 13 and 16 s;
+# - no tools;
+# - Apple's guardrails can refuse a prompt, which arrives as an error.
+# Fit for short jobs: summaries, tagging, JSON by schema.
+recipe_version: "2"
+name: Apple on-device model
+model: none
+description: >-
+  The language model that ships with macOS 27, served from an Apple silicon
+  Mac with nothing to download. 8,192 tokens of context, one request at a
+  time, no tools. Accept Apple's terms on the Mac first: sudo fm license.
+engine: apple
+constraints:
+  solo_only: true
+  cluster_only: false
+params:
+  port: 8080
+  host: 0.0.0.0
+engines:
+  apple: {}

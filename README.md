@@ -164,6 +164,9 @@ System 1 decision models, each run on one Spark (Cloudflare's Clef-Flash on
 the `sglang/clef` variant, Laya on its own engine), and two on the
 `tensorfold/dsv41` variant: DeepSeek-V4.1-Flash-1214 and its abliterated twin
 as EXL3 2.9 bpw packs, run across two Sparks.
+One recipe is for a Mac instead of a Spark: the language model macOS 27 ships,
+on the `apple` engine. It says `model: none`, because there is nothing to
+download, and its terms are Apple's.
 "Engines" is what the recipe declares, not what has been proven on hardware.
 
 | Path | Name | Model | Engines | Topology |
@@ -181,6 +184,7 @@ as EXL3 2.9 bpw packs, run across two Sparks.
 | `4x-spark-cluster/qwen3.5-397b-int4-autoround.yaml` | Qwen3.5-397B-INT4-Autoround | Intel/Qwen3.5-397B-A17B-int4-AutoRound | vllm | cluster, min 4 |
 | `8x-spark-cluster/glm-5.2-nvfp4.yaml` | GLM-5.2-NVFP4 (TP=8) | nvidia/GLM-5.2-NVFP4 | vllm | cluster, min 8 |
 | `ace-step-1.5.yaml` | ACE-Step 1.5 (**serves music**) | ACE-Music/Ace-Step1.5 | **ace-step** | solo |
+| `apple-on-device-model.yaml` | Apple on-device model (macOS 27; Apple's terms, accepted on the Mac) | none (part of macOS) | **apple** | solo, a Mac |
 | `bge-m3.yaml` | bge-m3 (**serves embedding**) | BAAI/bge-m3 | vllm | solo |
 | `bonsai-2-27b-ternary.yaml` | Bonsai-2-27B (ternary, llama.cpp) | prism-ml/Ternary-Bonsai-2-27B-gguf | **llama-cpp** | any |
 | `clef-flash.yaml` | Cloudflare Clef-Flash (**serves decision**) | Cloudflare/clef-flash | **sglang/clef** | solo |

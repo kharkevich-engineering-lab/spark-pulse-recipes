@@ -1,0 +1,77 @@
+# New recipe, not an upstream import. `serves: image`: see flux.2-klein-4b.yaml
+# for what the field does and what it needs — a spark-pulse that reads an
+# engine's `capabilities.serves`, and an engine index that carries
+# `vllm-omni`. An older spark-pulse refuses the recipe on every engine, which
+# is the right failure.
+#
+# https://huggingface.co/krea/Krea-2-Raw
+# Krea 2 Raw: the base checkpoint of Krea 2, not distilled, text to image. It
+# does not edit. The one to train a LoRA on; for pictures krea-2-turbo.yaml is
+# the same model in 8 steps instead of 52. One Hugging Face repository in
+# diffusers layout (Krea2Pipeline), BF16: a 26 GB transformer, a 9 GB
+# Qwen3-VL text encoder and the Qwen-Image VAE.
+#
+# THE WHOLE REPOSITORY, 62 GB. vLLM-Omni refuses a snapshot that lacks any
+# file of the repository (IncompleteSnapshotError at start), so the 26 GB
+# single-file copy of the transformer, `raw.safetensors`, has to be on the
+# node although the engine reads the diffusers layout. A download filtered to
+# that layout does not start.
+#
+# LICENCE AND ACCESS. This is not an open model.
+#   - Krea 2 Community License (LICENSE.pdf in the repository). Read it before
+#     serving this to anyone.
+#   - The repository is gated: the licence has to be accepted on the model's
+#     Hugging Face page with the account whose token spark-pulse is
+#     configured with, or the download is refused.
+recipe_version: "2"
+name: Krea-2-Raw
+model: krea/Krea-2-Raw
+description: >-
+  Krea 2 Raw in BF16 on one DGX Spark with vLLM-Omni, through the OpenAI
+  images API: text to image with the undistilled base model, up to 1024
+  pixels a side. A 1024x1024 picture at the model's own 52 steps takes about
+  three minutes warm, in 39 GB of GPU memory; ready in a minute and a half.
+  The request should carry num_inference_steps 52 and guidance_scale 3.5.
+  Gated repository, 62 GB, Krea 2 Community License.
+
+serves: image
+
+# vLLM-Omni only: 0.34.0 carries its own Krea2Pipeline. SGLang Diffusion 1.0.0
+# ships diffusers 0.37, which has no Krea 2.
+engine: vllm-omni
+
+constraints:
+  solo_only: true
+  cluster_only: false
+
+params:
+  # Host and port only: the engine maps nothing else. See
+  # flux.2-klein-4b.yaml.
+  port: 8000
+  host: 0.0.0.0
+
+engines:
+  vllm-omni:
+    # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
+    # used): the node's own reading after 1024x1024 pictures, 46 GB used
+    # against 5 GB with nothing running. 38.6 GB of that was GPU memory.
+    memory_gib: 42
+    # `--omni` and `--log-stats` are the engine spec's, not this recipe's.
+    # The name clients send as `model` is the repository id.
+    #
+    # The model's own settings, from its authors: 52 steps and guidance 3.5,
+    # so the request should carry `"num_inference_steps": 52` and
+    # `"guidance_scale": 3.5`.
+    args: --served-model-name krea/Krea-2-Raw
+
+# Requests: POST /v1/images/generations with `model`, `prompt`, `size`,
+# `response_format: b64_json`, `"num_inference_steps": 52` and
+# `"guidance_scale": 3.5`.
+#
+# Run on one DGX Spark, spark-pulse 2.16.2, vllm/vllm-omni:v0.34.0,
+# 2026-12-28, one run and two requests; both pictures were looked at.
+#   - Ready 92 s after the start, with the weights still in the page cache.
+#     34.4 GB of GPU memory before the first request.
+#   - 1024x1024, 52 steps, guidance 3.5: 183 s and 179 s. 38.6 GB of GPU
+#     memory. Larger pictures were not tried: the authors give 1024 as the
+#     most this checkpoint was trained for.

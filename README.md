@@ -212,6 +212,8 @@ download, and its terms are Apple's.
 | `inkling-2-mini-uncensored.yaml` | Inkling-2-Mini-Uncensored | OpenUncensored/Inkling-2-Mini-Uncensored | **sglang** | solo |
 | `inkling-2-mini.yaml` | Inkling-2-Mini | thinkingmachines/Inkling-2-Mini | **sglang** | solo |
 | `inkling-small-nvfp4.yaml` | Inkling-Small-NVFP4 | thinkingmachines/Inkling-Small-NVFP4 | vllm | cluster |
+| `krea-2-raw.yaml` | Krea-2-Raw (**serves image**; gated, Krea 2 Community License) | krea/Krea-2-Raw | **vllm-omni** | solo |
+| `krea-2-turbo.yaml` | Krea-2-Turbo (**serves image**; gated, Krea 2 Community License; nine LoRAs, needs the `lora-adapters` mod) | krea/Krea-2-Turbo | **vllm-omni** | solo |
 | `laya.yaml` | Laya (**serves decision**) | convaiinnovations/laya | **laya** | solo |
 | `ltx-2.5.yaml` | LTX-2.5 (**serves video**; gated, LTX-2.x community licence agreement) | Lightricks/LTX-2.5-Diffusers | **sglang-diffusion** | solo |
 | `minimax-m2-awq.yaml` | MiniMax-M2-AWQ | QuantTrio/MiniMax-M2-AWQ | vllm, **sglang** | cluster |

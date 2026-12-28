@@ -1,0 +1,187 @@
+# New recipe, not an upstream import. `serves: image`: see flux.2-klein-4b.yaml
+# for what the field does and what it needs — a spark-pulse that reads an
+# engine's `capabilities.serves`, and an engine index that carries
+# `vllm-omni`. An older spark-pulse refuses the recipe on every engine, which
+# is the right failure.
+#
+# https://huggingface.co/krea/Krea-2-Turbo
+# Krea 2 Turbo: the 8-step distilled checkpoint of Krea 2, text to image. It
+# does not edit. One Hugging Face repository in diffusers layout
+# (Krea2Pipeline), BF16: a 26 GB transformer, a 9 GB Qwen3-VL text encoder
+# and the Qwen-Image VAE.
+#
+# THE WHOLE REPOSITORY, 62 GB. vLLM-Omni refuses a snapshot that lacks any
+# file of the repository (IncompleteSnapshotError at start), so the 26 GB
+# single-file copy of the transformer, `turbo.safetensors`, has to be on the
+# node although the engine reads the diffusers layout. A download filtered to
+# that layout does not start.
+#
+# LICENCE AND ACCESS. This is not an open model.
+#   - Krea 2 Community License (LICENSE.pdf in the repository). Read it before
+#     serving this to anyone.
+#   - The repository is gated: the licence has to be accepted on the model's
+#     Hugging Face page with the account whose token spark-pulse is
+#     configured with, or the download is refused.
+recipe_version: "2"
+name: Krea-2-Turbo
+model: krea/Krea-2-Turbo
+description: >-
+  Krea 2 Turbo in BF16 on one DGX Spark with vLLM-Omni, through the OpenAI
+  images API: text to image in 8 steps, 1024 to 2048 pixels a side. A
+  1024x1024 picture in about 15 s warm and 39 GB of GPU memory, a 2048x2048
+  one in about 72 s and 54 GB; ready in a minute and a half. The request must
+  carry num_inference_steps 8 and guidance_scale 0. Takes a LoRA per request.
+  Gated repository, 62 GB, Krea 2 Community License.
+
+serves: image
+
+# vLLM-Omni only: 0.34.0 carries its own Krea2Pipeline. SGLang Diffusion 1.0.0
+# ships diffusers 0.37, which has no Krea 2.
+engine: vllm-omni
+
+# The LoRAs this run can apply, one per request. Krea's own nine: trained on
+# Raw, meant for Turbo, 469 MB each, open repositories under the same licence.
+# A request names one by `path` and puts its `trigger` in the prompt:
+#   "lora": {"name": "retroanime", "path": "/loras/retroanime", "scale": 1.0}
+# spark-pulse does not read this list yet: it is here for whoever reads the
+# recipe, and in a shape a spark-pulse that does read it can use. What makes
+# the list true today is the two blocks that repeat it: `downloads` fetches
+# the repositories with the model, and the `lora-adapters` mod with its
+# LORA_ADAPTERS turns each file into the directory the engine wants.
+loras:
+  - name: darkbrush
+    repo: krea/Krea-2-LoRA-darkbrush
+    file: darkbrush.safetensors
+    trigger: monochrome ink wash style
+    scale: 1.0
+  - name: dotmatrix
+    repo: krea/Krea-2-LoRA-dotmatrix
+    file: dotmatrix.safetensors
+    trigger: Monochrome stippling style
+    scale: 1.0
+  - name: kidsdrawing
+    repo: krea/Krea-2-LoRA-kidsdrawing
+    file: kidsdrawing.safetensors
+    trigger: naive expressive sketch style
+    scale: 1.0
+  - name: neondrip
+    repo: krea/Krea-2-LoRA-neondrip
+    file: neondrip.safetensors
+    trigger: Textured abstract style
+    scale: 1.0
+  - name: rainywindow
+    repo: krea/Krea-2-LoRA-rainywindow
+    file: rainywindow.safetensors
+    trigger: rainy window style
+    scale: 1.0
+  - name: retroanime
+    repo: krea/Krea-2-LoRA-retroanime
+    file: retroanime.safetensors
+    trigger: Purple retro anime style
+    scale: 1.0
+  - name: softwatercolor
+    repo: krea/Krea-2-LoRA-softwatercolor
+    file: softwatercolor.safetensors
+    trigger: Art Deco watercolor style
+    scale: 1.0
+  - name: sunsetblur
+    repo: krea/Krea-2-LoRA-sunsetblur
+    file: sunsetblur.safetensors
+    trigger: ethereal motion blur style
+    scale: 1.0
+  - name: vintagetarot
+    repo: krea/Krea-2-LoRA-vintagetarot
+    file: vintagetarot.safetensors
+    trigger: vintage tarot style
+    scale: 1.0
+
+downloads:
+  - repo: krea/Krea-2-LoRA-darkbrush
+    patterns: ["*.safetensors"]
+  - repo: krea/Krea-2-LoRA-dotmatrix
+    patterns: ["*.safetensors"]
+  - repo: krea/Krea-2-LoRA-kidsdrawing
+    patterns: ["*.safetensors"]
+  - repo: krea/Krea-2-LoRA-neondrip
+    patterns: ["*.safetensors"]
+  - repo: krea/Krea-2-LoRA-rainywindow
+    patterns: ["*.safetensors"]
+  - repo: krea/Krea-2-LoRA-retroanime
+    patterns: ["*.safetensors"]
+  - repo: krea/Krea-2-LoRA-softwatercolor
+    patterns: ["*.safetensors"]
+  - repo: krea/Krea-2-LoRA-sunsetblur
+    patterns: ["*.safetensors"]
+  - repo: krea/Krea-2-LoRA-vintagetarot
+    patterns: ["*.safetensors"]
+
+constraints:
+  solo_only: true
+  cluster_only: false
+
+params:
+  # Host and port only: the engine maps nothing else. See
+  # flux.2-klein-4b.yaml.
+  port: 8000
+  host: 0.0.0.0
+
+engines:
+  vllm-omni:
+    # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
+    # used): the node's own reading after 2048x2048 pictures, 61 GB used
+    # against 5 GB with nothing running. 54.0 GB of that was GPU memory. A run
+    # that only ever makes 1024x1024 pictures stays at 38.6 GB of GPU memory.
+    memory_gib: 56
+    # `--omni` and `--log-stats` are the engine spec's, not this recipe's.
+    # The name clients send as `model` is the repository id.
+    #
+    # The model's own settings, from its authors: 8 steps and no
+    # classifier-free guidance. The server's default step count is higher, so
+    # the request has to carry `"num_inference_steps": 8` and
+    # `"guidance_scale": 0`.
+    args: --served-model-name krea/Krea-2-Turbo
+    # vLLM-Omni takes a LoRA as a directory with adapter_config.json and
+    # adapter_model.safetensors, and the repositories ship one
+    # <name>.safetensors and no config. The mod makes /loras/<name> in the
+    # container for every entry below, name=repository:file: a link to the
+    # file in the Hugging Face cache and a config read from the file. It
+    # writes nothing into the cache and stops the start if a file is missing.
+    mods:
+      - mods/lora-adapters
+    env:
+      LORA_ADAPTERS: >-
+        darkbrush=krea/Krea-2-LoRA-darkbrush:darkbrush.safetensors
+        dotmatrix=krea/Krea-2-LoRA-dotmatrix:dotmatrix.safetensors
+        kidsdrawing=krea/Krea-2-LoRA-kidsdrawing:kidsdrawing.safetensors
+        neondrip=krea/Krea-2-LoRA-neondrip:neondrip.safetensors
+        rainywindow=krea/Krea-2-LoRA-rainywindow:rainywindow.safetensors
+        retroanime=krea/Krea-2-LoRA-retroanime:retroanime.safetensors
+        softwatercolor=krea/Krea-2-LoRA-softwatercolor:softwatercolor.safetensors
+        sunsetblur=krea/Krea-2-LoRA-sunsetblur:sunsetblur.safetensors
+        vintagetarot=krea/Krea-2-LoRA-vintagetarot:vintagetarot.safetensors
+
+# Requests: POST /v1/images/generations with `model`, `prompt`, `size`,
+# `response_format: b64_json`, `"num_inference_steps": 8` and
+# `"guidance_scale": 0`.
+#
+# Run on one DGX Spark, spark-pulse 2.16.2, vllm/vllm-omni:v0.34.0,
+# 2026-12-28, one run; every picture was looked at.
+#   - Ready 88 s after the start, with the weights still in the page cache
+#     from their download. 34.4 GB of GPU memory before the first request.
+#   - 1024x1024, 8 steps: 20.6 s the first picture, then 15.0, 14.5 and
+#     14.5 s. 38.6 GB of GPU memory.
+#   - 2048x2048, 8 steps: 72 s and 77 s. 54.0 GB of GPU memory, and it stays
+#     there for the rest of the run.
+#
+# A LORA PER REQUEST. See `loras` above for the nine and their trigger
+# phrases. Run on a second DGX Spark the same day, with the mod: the deploy
+# copied the model and the nine repositories to the node, the mod made the
+# nine directories, and one 1024x1024 picture was made with each, its trigger
+# in the prompt, and looked at: every style is plainly its own. 16.2 to
+# 16.4 s a picture with an adapter (14.5 s without), 20.8 s the first one;
+# 38.9 GB of GPU memory after all nine. One adapter is held at a time, so
+# changing style costs nothing that was measured.
+#
+# The mod is not in this collection's reach yet: on the cluster it was
+# measured on it is a custom mod, and its source is in mods/lora-adapters
+# here. Without it the recipe does not start.

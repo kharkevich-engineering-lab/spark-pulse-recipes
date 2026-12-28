@@ -41,13 +41,11 @@ engine: vllm-omni
 
 # The LoRAs this run can apply, one per request. Krea's own nine: trained on
 # Raw, meant for Turbo, 469 MB each, open repositories under the same licence.
-# A request names one by `path` and puts its `trigger` in the prompt:
+# spark-pulse downloads each with the model and makes it ready in the run's
+# container at /loras/<name>. A request names one by that path and puts its
+# `trigger` in the prompt:
 #   "lora": {"name": "retroanime", "path": "/loras/retroanime", "scale": 1.0}
-# spark-pulse does not read this list yet: it is here for whoever reads the
-# recipe, and in a shape a spark-pulse that does read it can use. What makes
-# the list true today is the two blocks that repeat it: `downloads` fetches
-# the repositories with the model, and the `lora-adapters` mod with its
-# LORA_ADAPTERS turns each file into the directory the engine wants.
+# A spark-pulse that does not read `loras` yet starts the run without them.
 loras:
   - name: darkbrush
     repo: krea/Krea-2-LoRA-darkbrush
@@ -95,25 +93,6 @@ loras:
     trigger: vintage tarot style
     scale: 1.0
 
-downloads:
-  - repo: krea/Krea-2-LoRA-darkbrush
-    patterns: ["*.safetensors"]
-  - repo: krea/Krea-2-LoRA-dotmatrix
-    patterns: ["*.safetensors"]
-  - repo: krea/Krea-2-LoRA-kidsdrawing
-    patterns: ["*.safetensors"]
-  - repo: krea/Krea-2-LoRA-neondrip
-    patterns: ["*.safetensors"]
-  - repo: krea/Krea-2-LoRA-rainywindow
-    patterns: ["*.safetensors"]
-  - repo: krea/Krea-2-LoRA-retroanime
-    patterns: ["*.safetensors"]
-  - repo: krea/Krea-2-LoRA-softwatercolor
-    patterns: ["*.safetensors"]
-  - repo: krea/Krea-2-LoRA-sunsetblur
-    patterns: ["*.safetensors"]
-  - repo: krea/Krea-2-LoRA-vintagetarot
-    patterns: ["*.safetensors"]
 
 constraints:
   solo_only: true
@@ -140,25 +119,6 @@ engines:
     # the request has to carry `"num_inference_steps": 8` and
     # `"guidance_scale": 0`.
     args: --served-model-name krea/Krea-2-Turbo
-    # vLLM-Omni takes a LoRA as a directory with adapter_config.json and
-    # adapter_model.safetensors, and the repositories ship one
-    # <name>.safetensors and no config. The mod makes /loras/<name> in the
-    # container for every entry below, name=repository:file: a link to the
-    # file in the Hugging Face cache and a config read from the file. It
-    # writes nothing into the cache and stops the start if a file is missing.
-    mods:
-      - mods/lora-adapters
-    env:
-      LORA_ADAPTERS: >-
-        darkbrush=krea/Krea-2-LoRA-darkbrush:darkbrush.safetensors
-        dotmatrix=krea/Krea-2-LoRA-dotmatrix:dotmatrix.safetensors
-        kidsdrawing=krea/Krea-2-LoRA-kidsdrawing:kidsdrawing.safetensors
-        neondrip=krea/Krea-2-LoRA-neondrip:neondrip.safetensors
-        rainywindow=krea/Krea-2-LoRA-rainywindow:rainywindow.safetensors
-        retroanime=krea/Krea-2-LoRA-retroanime:retroanime.safetensors
-        softwatercolor=krea/Krea-2-LoRA-softwatercolor:softwatercolor.safetensors
-        sunsetblur=krea/Krea-2-LoRA-sunsetblur:sunsetblur.safetensors
-        vintagetarot=krea/Krea-2-LoRA-vintagetarot:vintagetarot.safetensors
 
 # Requests: POST /v1/images/generations with `model`, `prompt`, `size`,
 # `response_format: b64_json`, `"num_inference_steps": 8` and
@@ -174,14 +134,9 @@ engines:
 #     there for the rest of the run.
 #
 # A LORA PER REQUEST. See `loras` above for the nine and their trigger
-# phrases. Run on a second DGX Spark the same day, with the mod: the deploy
-# copied the model and the nine repositories to the node, the mod made the
-# nine directories, and one 1024x1024 picture was made with each, its trigger
-# in the prompt, and looked at: every style is plainly its own. 16.2 to
-# 16.4 s a picture with an adapter (14.5 s without), 20.8 s the first one;
-# 38.9 GB of GPU memory after all nine. One adapter is held at a time, so
-# changing style costs nothing that was measured.
-#
-# The mod is not in this collection's reach yet: on the cluster it was
-# measured on it is a custom mod, and its source is in mods/lora-adapters
-# here. Without it the recipe does not start.
+# phrases. Run on a second DGX Spark the same day: the deploy copied the model
+# and the nine repositories to the node, the nine directories were made, and
+# one 1024x1024 picture was made with each, its trigger in the prompt, and
+# looked at: every style is plainly its own. 16.2 to 16.4 s a picture with an
+# adapter (14.5 s without), 20.8 s the first one; 38.9 GB of GPU memory after
+# all nine. One adapter is held at a time.

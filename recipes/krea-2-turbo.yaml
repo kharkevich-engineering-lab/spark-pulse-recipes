@@ -1,0 +1,175 @@
+# New recipe, not an upstream import. `serves: image`: see flux.2-klein-4b.yaml
+# for what the field does and what it needs — a spark-pulse that reads an
+# engine's `capabilities.serves`, and an engine index that carries
+# `vllm-omni`. An older spark-pulse refuses the recipe on every engine, which
+# is the right failure.
+#
+# https://huggingface.co/krea/Krea-2-Turbo
+# Krea 2 Turbo: the 8-step distilled checkpoint of Krea 2, text to image. It
+# does not edit. One Hugging Face repository in diffusers layout
+# (Krea2Pipeline), BF16: a 26 GB transformer, a 9 GB Qwen3-VL text encoder
+# and the Qwen-Image VAE.
+#
+# THE WHOLE REPOSITORY, 62 GB. vLLM-Omni refuses a snapshot that lacks any
+# file of the repository (IncompleteSnapshotError at start), so the 26 GB
+# single-file copy of the transformer, `turbo.safetensors`, has to be on the
+# node although the engine reads the diffusers layout. A download filtered to
+# that layout does not start.
+#
+# LICENCE AND ACCESS. This is not an open model.
+#   - Krea 2 Community License (LICENSE.pdf in the repository). Read it before
+#     serving this to anyone.
+#   - Commercial use is allowed only below 1 million US dollars of yearly
+#     revenue, the whole company counted; above that it needs a licence from
+#     Krea.
+#   - Whoever deploys it has to filter prohibited content. This recipe sets
+#     up no filter.
+#   - The repository is gated: the licence has to be accepted on the model's
+#     Hugging Face page with the account whose token spark-pulse is
+#     configured with, or the download is refused.
+recipe_version: "2"
+name: Krea-2-Turbo
+model: krea/Krea-2-Turbo
+description: >-
+  Krea 2 Turbo in BF16 on one DGX Spark with vLLM-Omni, through the OpenAI
+  images API: text to image in 8 steps, 1024 to 2048 pixels a side. A
+  1024x1024 picture in about 15 s warm and 39 GB of GPU memory, a 2048x2048
+  one in about 72 s and 54 GB; ready in a minute and a half. The request must
+  carry num_inference_steps 8 and guidance_scale 0. Takes a LoRA per request.
+  Also runs on SGLang Diffusion: 12.4 s and 60 s, one LoRA set by a call.
+  Gated repository, 62 GB, Krea 2 Community License.
+
+serves: image
+
+# vLLM-Omni by default, for the LoRAs: it takes one per request, at once and
+# for 0.3 GB. SGLang Diffusion draws faster (12.4 s against 14.5 for
+# 1024x1024, 60 s against 72 for 2048x2048), and pays for a LoRA: the first
+# one takes three minutes and 25 GiB of the node, and it holds for every
+# request until another is set. Both carry their own Krea2Pipeline.
+engine: vllm-omni
+
+# The LoRAs this run can apply, one per request. Krea's own nine: trained on
+# Raw, meant for Turbo, 469 MB each, open repositories under the same licence.
+# spark-pulse downloads each with the model and makes it ready in the run's
+# container at /loras/<name>. On vLLM-Omni a request names one by that path
+# and puts its `trigger` in the prompt:
+#   "lora": {"name": "retroanime", "path": "/loras/retroanime", "scale": 1.0}
+# SGLang Diffusion is told by a call, and uses it until the next one:
+#   POST /v1/set_lora {"lora_nickname": "retroanime",
+#     "lora_path": "/loras/retroanime/adapter_model.safetensors"}
+#   POST /v1/unmerge_lora_weights {}   ends it
+# A spark-pulse that does not read `loras` yet starts the run without them.
+loras:
+  - name: darkbrush
+    repo: krea/Krea-2-LoRA-darkbrush
+    file: darkbrush.safetensors
+    trigger: monochrome ink wash style
+    scale: 1.0
+  - name: dotmatrix
+    repo: krea/Krea-2-LoRA-dotmatrix
+    file: dotmatrix.safetensors
+    trigger: Monochrome stippling style
+    scale: 1.0
+  - name: kidsdrawing
+    repo: krea/Krea-2-LoRA-kidsdrawing
+    file: kidsdrawing.safetensors
+    trigger: naive expressive sketch style
+    scale: 1.0
+  - name: neondrip
+    repo: krea/Krea-2-LoRA-neondrip
+    file: neondrip.safetensors
+    trigger: Textured abstract style
+    scale: 1.0
+  - name: rainywindow
+    repo: krea/Krea-2-LoRA-rainywindow
+    file: rainywindow.safetensors
+    trigger: rainy window style
+    scale: 1.0
+  - name: retroanime
+    repo: krea/Krea-2-LoRA-retroanime
+    file: retroanime.safetensors
+    trigger: Purple retro anime style
+    scale: 1.0
+  - name: softwatercolor
+    repo: krea/Krea-2-LoRA-softwatercolor
+    file: softwatercolor.safetensors
+    trigger: Art Deco watercolor style
+    scale: 1.0
+  - name: sunsetblur
+    repo: krea/Krea-2-LoRA-sunsetblur
+    file: sunsetblur.safetensors
+    trigger: ethereal motion blur style
+    scale: 1.0
+  - name: vintagetarot
+    repo: krea/Krea-2-LoRA-vintagetarot
+    file: vintagetarot.safetensors
+    trigger: vintage tarot style
+    scale: 1.0
+
+constraints:
+  solo_only: true
+  cluster_only: false
+
+params:
+  # Host and port only: the engine maps nothing else. See
+  # flux.2-klein-4b.yaml.
+  port: 8000
+  host: 0.0.0.0
+
+engines:
+  vllm-omni:
+    # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
+    # used): the node's own reading after 2048x2048 pictures, 61 GB used
+    # against 5 GB with nothing running. 54.0 GB of that was GPU memory. A run
+    # that only ever makes 1024x1024 pictures stays at 38.6 GB of GPU memory.
+    memory_gib: 56
+    # `--omni` and `--log-stats` are the engine spec's, not this recipe's.
+    # The name clients send as `model` is the repository id.
+    #
+    # The model's own settings, from its authors: 8 steps and no
+    # classifier-free guidance. The server's default step count is higher, so
+    # the request has to carry `"num_inference_steps": 8` and
+    # `"guidance_scale": 0`.
+    args: --served-model-name krea/Krea-2-Turbo
+  sglang-diffusion:
+    # GiB a run takes from the node with a LoRA set: 66 GiB used, against
+    # 42 GiB with none, at 1024x1024 and at 2048x2048 alike. GPU memory was
+    # 33 to 34 GB throughout: what a LoRA adds is held outside it.
+    memory_gib: 66
+    # The same request settings as above: 8 steps and guidance 0.
+    args: --served-model-name krea/Krea-2-Turbo
+
+# Requests: POST /v1/images/generations with `model`, `prompt`, `size`,
+# `response_format: b64_json`, `"num_inference_steps": 8` and
+# `"guidance_scale": 0`.
+#
+# Run on one DGX Spark, spark-pulse 2.16.2, vllm/vllm-omni:v0.34.0,
+# 2026-12-28, one run; every picture was looked at.
+#   - Ready 88 s after the start, with the weights still in the page cache
+#     from their download. 34.4 GB of GPU memory before the first request.
+#   - 1024x1024, 8 steps: 20.6 s the first picture, then 15.0, 14.5 and
+#     14.5 s. 38.6 GB of GPU memory.
+#   - 2048x2048, 8 steps: 72 s and 77 s. 54.0 GB of GPU memory, and it stays
+#     there for the rest of the run.
+#
+# A LORA PER REQUEST. See `loras` above for the nine and their trigger
+# phrases. Run on a second DGX Spark the same day: the deploy copied the model
+# and the nine repositories to the node, the nine directories were made, and
+# one 1024x1024 picture was made with each, its trigger in the prompt, and
+# looked at: every style is plainly its own. 16.2 to 16.4 s a picture with an
+# adapter (14.5 s without), 20.8 s the first one; 38.9 GB of GPU memory after
+# all nine. One adapter is held at a time.
+#
+# SGLANG DIFFUSION. Run on a second DGX Spark, lmsysorg/sglang:v1.0.0-cu130,
+# 2026-12-28, two runs; every picture was looked at.
+#   - Ready 156 to 160 s after the start. 42 GiB of the node, 33.3 GB of it
+#     GPU memory.
+#   - 1024x1024, 8 steps: 12.4 s, three times. 2048x2048: 60.5 and 60.7 s.
+#     Memory does not grow with the size.
+#   - The first `set_lora` took 191 s and the node went to 66 GiB; setting
+#     another took 4 s. With a LoRA 12.5 to 14.8 s a picture at 1024x1024 and
+#     62.3 s at 2048x2048. Three of the nine were tried: retroanime,
+#     darkbrush, neondrip. After `unmerge_lora_weights` the plain picture
+#     came back.
+#   - A spark-pulse up to 2.19.0 makes the same directories for both
+#     engines; these nine files suit both.

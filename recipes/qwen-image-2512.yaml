@@ -14,7 +14,8 @@ description: >-
   Qwen-Image-2512 in BF16 on one DGX Spark, through the OpenAI images API:
   text to image only, Apache-2.0. A 1024x1024 picture at 20 steps in 44 to
   48 s warm and about 42 GB of GPU memory on SGLang Diffusion, or 22 to 25 s
-  and about 60 GB on vLLM-Omni.
+  and about 60 GB on vLLM-Omni. On SGLang Diffusion two LoRAs make a picture
+  in 4 steps and 6 to 8 s, for 30 GiB more of the node.
 
 serves: image
 
@@ -39,7 +40,12 @@ engines:
     # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
     # used): the 42.3 GB of GPU memory measured below, rounded up to GiB; the
     # node as a whole was not read for this run.
-    memory_gib: 42
+    #
+    # WITH A LORA SET IT IS 96, and that is the figure written: the node read
+    # 62 GiB in use before the first LoRA, 92 after it and 96 after a second
+    # (the node as a whole, read this time). A run that never sets one stays
+    # at the 42.3 GB of GPU memory.
+    memory_gib: 96
     # The name clients send as `model`: the repository id, on both engines.
     args: --served-model-name Qwen/Qwen-Image-2512
   vllm-omni:
@@ -63,3 +69,35 @@ engines:
 #
 # No mods, for the reason flux.2-klein-4b.yaml gives: the page cache has to
 # be dropped before a start that follows a download.
+
+# LORAS, ON SGLANG DIFFUSION ONLY. Each was tried on both engines on one DGX
+# Spark, 2026-12-28 and 29, 1024x1024, every picture looked at. vLLM-Omni
+# 0.34.0 fails the request with all three ("expected target modules ...
+# received ...to_out.0"), so `engines` keeps them from a run on it.
+#   - turbo4 and lightning4 make a picture in 4 steps. The request has to
+#     carry `"num_inference_steps": 4` and `"guidance_scale": 1.0`: 6.0 to
+#     7.9 s with turbo4 and 6.4 s with lightning4, against 50 s for 20 steps
+#     without. Four steps without either is a blur.
+#   - samsung is a look, a phone photograph: 20 steps, 45 to 55 s.
+#   - SGLang Diffusion is told which to use by a call and keeps it until the
+#     next: POST /v1/set_lora {"lora_nickname": "turbo4", "lora_path":
+#     "/loras/turbo4/adapter_model.safetensors"}; POST
+#     /v1/unmerge_lora_weights {} ends it. A run gives the call for each in
+#     its `use`.
+#   - The first call took 5 to 336 s, the next ones seconds. With the node at
+#     92 GiB it was 9 GiB into swap: nothing else fits beside this run.
+#   - lightning4 is in kohya's layout, which spark-pulse 2.19.0 refuses at
+#     the start; `engines` needs a newer one as well.
+loras:
+  - name: turbo4
+    repo: Wuli-art/Qwen-Image-2512-Turbo-LoRA
+    file: Wuli-Qwen-Image-2512-Turbo-LoRA-4steps-V3.0-bf16.safetensors
+    engines: [sglang-diffusion]
+  - name: lightning4
+    repo: lightx2v/Qwen-Image-2512-Lightning
+    file: Qwen-Image-2512-Lightning-4steps-V1.0-bf16.safetensors
+    engines: [sglang-diffusion]
+  - name: samsung
+    repo: Danrisi/Samsung_Qwen2512
+    file: samsung_qwen2512.safetensors
+    engines: [sglang-diffusion]

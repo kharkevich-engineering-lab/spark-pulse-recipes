@@ -36,8 +36,8 @@ description: >-
 
 serves: image
 
-# vLLM-Omni only: 0.34.0 carries its own Krea2Pipeline. SGLang Diffusion 1.0.0
-# ships diffusers 0.37, which has no Krea 2.
+# vLLM-Omni only here. SGLang Diffusion 1.0.0 serves Krea 2 Turbo (see
+# krea-2-turbo.yaml); Raw was not tried on it.
 engine: vllm-omni
 
 constraints:

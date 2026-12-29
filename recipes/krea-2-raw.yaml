@@ -20,6 +20,11 @@
 # LICENCE AND ACCESS. This is not an open model.
 #   - Krea 2 Community License (LICENSE.pdf in the repository). Read it before
 #     serving this to anyone.
+#   - Commercial use is allowed only below 1 million US dollars of yearly
+#     revenue, the whole company counted; above that it needs a licence from
+#     Krea.
+#   - Whoever deploys it has to filter prohibited content. This recipe sets
+#     up no filter.
 #   - The repository is gated: the licence has to be accepted on the model's
 #     Hugging Face page with the account whose token spark-pulse is
 #     configured with, or the download is refused.

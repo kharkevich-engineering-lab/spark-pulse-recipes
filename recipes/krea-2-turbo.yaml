@@ -19,6 +19,11 @@
 # LICENCE AND ACCESS. This is not an open model.
 #   - Krea 2 Community License (LICENSE.pdf in the repository). Read it before
 #     serving this to anyone.
+#   - Commercial use is allowed only below 1 million US dollars of yearly
+#     revenue, the whole company counted; above that it needs a licence from
+#     Krea.
+#   - Whoever deploys it has to filter prohibited content. This recipe sets
+#     up no filter.
 #   - The repository is gated: the licence has to be accepted on the model's
 #     Hugging Face page with the account whose token spark-pulse is
 #     configured with, or the download is refused.
@@ -53,8 +58,6 @@ engine: vllm-omni
 #   POST /v1/set_lora {"lora_nickname": "retroanime",
 #     "lora_path": "/loras/retroanime/adapter_model.safetensors"}
 #   POST /v1/unmerge_lora_weights {}   ends it
-# A run says which of the two it takes, in each LoRA's `use` (spark-pulse
-# after 2.19.0).
 # A spark-pulse that does not read `loras` yet starts the run without them.
 loras:
   - name: darkbrush
@@ -102,7 +105,6 @@ loras:
     file: vintagetarot.safetensors
     trigger: vintage tarot style
     scale: 1.0
-
 
 constraints:
   solo_only: true

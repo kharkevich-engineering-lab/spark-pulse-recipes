@@ -107,7 +107,14 @@ when a deploy finds them missing and waits for all of them; an older one
 ignores it, and there they are the operator's to download. The engine finds
 them in the Hugging Face cache.
 
-**Not every image or video model here is open.** Three of the nine image
+A recipe may list the LoRAs a run can apply: `loras`, each with a `name`, a
+`repo` and a `file`, and where they matter a `trigger` and a `scale`.
+spark-pulse 2.19.0 and newer download them with the model and have them ready
+in the run at `/loras/<name>`; an older one ignores the key. How a client asks
+for one depends on the engine, and each recipe says how. `krea-2-turbo.yaml`
+is the example.
+
+**Not every image or video model here is open.** Three of the eleven image
 recipes and three of the four video recipes are Apache-2.0. The others say so at the top of the file, under `LICENCE AND
 ACCESS` (or `LICENCE`): which licence, what it allows as far as the recipe
 can say, and whether the repository is gated. A gated repository downloads
@@ -140,17 +147,17 @@ the two versioned schemas, dispatching on `recipe_version`.
 
 ## Recipes
 
-91 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
+94 recipes: all 36 from upstream spark-vllm-docker, converted to v2 and keeping
 upstream's directory layout, plus one new NVFP4 recipe, two llama.cpp ones, three
 embeddings ones (Qwen3-Embedding-4B and 8B and bge-m3, each run alone on
 one Spark), three Inkling 2 Mini ones on SGLang, eleven written and run
 on a two-Spark cluster (three base checkpoints and eight refusal-abliterated
 ones), four for Qwen4-35B-A3B on the vLLM project's Qwen4 image (one node
-and two; the stock checkpoint and an uncensored one), and nine that serve
+and two; the stock checkpoint and an uncensored one), and eleven that serve
 pictures, each run on one Spark on SGLang Diffusion, on vLLM-Omni or on both
 (FLUX.2 klein 4B and 9B, Z-Image Turbo, Qwen-Image-2512 and NVIDIA's NVFP4
-Qwen-Image, FLUX.1 dev, FLUX 3 Image Klein, and FLUX.2 dev in BF16 and in
-NVFP4), and four that serve video, run the same way (Wan 2.2 TI2V-5B,
+Qwen-Image, FLUX.1 dev, FLUX 3 Image Klein, FLUX.2 dev in BF16 and in
+NVFP4, and Krea 2 Turbo and Raw), and four that serve video, run the same way (Wan 2.2 TI2V-5B,
 T2V-A14B and I2V-A14B, and LTX-2.5 with sound), and four more video ones
 from the faster variants (FastWan 2.2 TI2V-5B distilled to three steps,
 TurboWan 2.2 I2V-A14B distilled to four, Wan-Animate 2 14B distilled, and

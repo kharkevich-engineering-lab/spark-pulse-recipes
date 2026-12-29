@@ -14,7 +14,8 @@ description: >-
   Z-Image Turbo in BF16 on one DGX Spark, through the OpenAI images API: text
   to image only, Apache-2.0. A 1024x1024 picture in about 6 s warm and about
   14 GB of GPU memory on SGLang Diffusion; also runs on vLLM-Omni, slower and
-  in about 25 GB.
+  in about 25 GB. Four style LoRAs on SGLang Diffusion, at the same speed and
+  for 13 GiB more of the node.
 
 serves: image
 
@@ -40,7 +41,12 @@ engines:
     # node peak at 31.2 GB against 5.2 GB with nothing running, so a run takes
     # about 26; 27 keeps a little room. The GPU process alone peaked at 15.1 GB,
     # which is why the earlier figure of 14 was too low.
-    memory_gib: 27
+    #
+    # WITH A LORA SET IT IS 37, and that is the figure written: 41 GiB of the
+    # node in use against 4 with nothing running, where the same run read 28
+    # before the first LoRA (2026-12-29). GPU memory stayed at 14 GB: what a
+    # LoRA adds is held outside it.
+    memory_gib: 37
     # The name clients send as `model`: the repository id, on both engines.
     args: --served-model-name Tongyi-MAI/Z-Image-Turbo
   vllm-omni:
@@ -71,3 +77,40 @@ engines:
 #
 # No mods, for the reason flux.2-klein-4b.yaml gives: the page cache has to
 # be dropped before a start that follows a download.
+
+# LORAS, ON SGLANG DIFFUSION ONLY. Four styles, all Apache-2.0, each tried on
+# both engines on one DGX Spark, 2026-12-29, 1024x1024 at nine steps and
+# guidance 0, every picture looked at.
+#   - On SGLang Diffusion each is plainly its own, and the plain picture comes
+#     back when the LoRA is ended. 7.1 s a picture with or without one, 7.8 s
+#     the first after a change.
+#   - The first `set_lora` of a run took 89 s and the node went from 28 to
+#     41 GiB; each change after it took 2 s and no more memory.
+#   - vLLM-Omni 0.34.0 fails the request with all four ("LoRA adapter binding
+#     is incomplete: bound=0/240"), so `engines` keeps them from a run on it.
+#   - SGLang Diffusion is told which to use by a call and keeps it until the
+#     next: POST /v1/set_lora {"lora_nickname": "pixelart", "lora_path":
+#     "/loras/pixelart/adapter_model.safetensors"}; POST
+#     /v1/unmerge_lora_weights {} ends it. A run gives the call for each in
+#     its `use`. The `trigger` goes in the prompt; kidsdrawing needs none.
+#   - `engines` needs a spark-pulse after 2.19.0.
+loras:
+  - name: pixelart
+    repo: tarn59/pixel_art_style_lora_z_image_turbo
+    file: pixel_art_style_z_image_turbo.safetensors
+    trigger: Pixel art style.
+    engines: [sglang-diffusion]
+  - name: technicolor
+    repo: renderartist/Technically-Color-Z-Image-Turbo
+    file: Technically_Color_Z_Image_Turbo_v1_renderartist_2000.safetensors
+    trigger: t3chnic4lly
+    engines: [sglang-diffusion]
+  - name: realism
+    repo: suayptalha/Z-Image-Turbo-Realism-LoRA
+    file: pytorch_lora_weights.safetensors
+    trigger: Realism
+    engines: [sglang-diffusion]
+  - name: kidsdrawing
+    repo: ostris/z_image_turbo_childrens_drawings
+    file: z_image_turbo_childrens_drawings.safetensors
+    engines: [sglang-diffusion]

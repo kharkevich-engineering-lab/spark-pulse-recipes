@@ -22,7 +22,8 @@ description: >-
   FLUX.2 klein 4B in BF16 on one DGX Spark, through the OpenAI images API:
   text to image and image editing in four steps, Apache-2.0. A 1024x1024
   picture in about 2 s warm and about 10 GB of GPU memory on SGLang Diffusion;
-  also runs on vLLM-Omni, in about 20 GB.
+  also runs on vLLM-Omni, in about 20 GB. Three LoRAs: a picture in one step,
+  a pixel-art edit, and an anime look on SGLang Diffusion.
 
 serves: image
 
@@ -51,7 +52,11 @@ engines:
     # is unified on these machines, so the figure is what the NODE loses.
     # Here it is the 9.4 GB of GPU memory measured below, rounded up to GiB;
     # the node as a whole was not read for this run.
-    memory_gib: 10
+    #
+    # WITH A LORA SET IT IS 29, and that is the figure written: the node read
+    # 33 GiB in use against 4 with nothing running, where the same run read 24
+    # before the first LoRA (2026-12-29). GPU memory stayed near 10 GB.
+    memory_gib: 29
     # The name clients send as `model`. Set to the repository id so that it
     # is the same on both engines and is what spark-pulse's own example sends.
     args: --served-model-name black-forest-labs/FLUX.2-klein-4B
@@ -59,7 +64,9 @@ engines:
     # GiB a run takes from the node (flux.2-klein-4b.yaml says how it is
     # used): the 19.9 GB of GPU memory measured below, rounded up to GiB; the
     # node as a whole was not read for this run.
-    memory_gib: 20
+    memory_gib: 24
+    # 24 since 2026-12-29: with sprint and xpixel used in requests the node
+    # read 28 GiB in use against 4 with nothing running.
     # `--omni` and `--log-stats` are the engine spec's, not this recipe's.
     #
     # The server's default is 50 steps, which is about 26 s a picture for a
@@ -94,3 +101,36 @@ engines:
 #     launch" is on; that path was not the one these runs took.
 #   - No quantised weights. The NVFP4 and FP8 repositories of this model did
 #     not load on SGLang Diffusion 1.0.0 as --transformer-weights-path.
+
+# LORAS. Each was tried on both engines on one DGX Spark, 2026-12-29,
+# 1024x1024, every picture looked at; `engines` says where each one works.
+#   - sprint makes a picture in ONE step: 0.8 to 1.1 s on SGLang Diffusion
+#     and 1.2 s on vLLM-Omni, sharp and composed, where one step without it
+#     is a blur. The request carries `"num_inference_steps": 1` (or 2).
+#   - xpixel is for an EDIT, not a prompt: POST /v1/images/edits with "convert
+#     to pixel art" gives a true pixel grid, where the model alone gives a
+#     soft imitation. It changes nothing in a text-to-image request. Its
+#     authors' strength is 1.15.
+#   - anime is a look, on SGLang Diffusion only: vLLM-Omni 0.34.0 fails the
+#     request ("expected target modules ...").
+#   - SGLang Diffusion is told which to use by a call and keeps it until the
+#     next (POST /v1/set_lora, POST /v1/unmerge_lora_weights); vLLM-Omni takes
+#     one in the request's `lora` field. A run gives either in each LoRA's
+#     `use`. On SGLang Diffusion the first call of a run took 63 s and 9 GiB
+#     of the node, each change after it 1 to 5 s.
+#   - Left out: Limbicnation/pixel-art-lora draws noise on SGLang Diffusion
+#     and is refused by vLLM-Omni.
+#   - `engines` needs a spark-pulse after 2.19.0.
+loras:
+  - name: sprint
+    repo: radames/FLUX.2-klein-Sana-Sprint
+    file: pytorch_lora_weights.safetensors
+  - name: xpixel
+    repo: rhinoc/xpixel-flux2
+    file: flux2_pixel_lora_v8_5_1.safetensors
+    scale: 1.15
+  - name: anime
+    repo: Sawata97/flux2_4b_koni_animestyle
+    file: Flux_klein_4b_anime_Koni.safetensors
+    trigger: anime_style
+    engines: [sglang-diffusion]

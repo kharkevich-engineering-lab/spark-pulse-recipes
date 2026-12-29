@@ -206,8 +206,8 @@ download, and its terms are Apple's.
 | `flux.1-dev.yaml` | FLUX.1-dev (**serves image**; gated, non-commercial) | black-forest-labs/FLUX.1-dev | **sglang-diffusion**, **vllm-omni** | solo |
 | `flux.2-dev-nvfp4.yaml` | FLUX.2-dev-NVFP4 (**serves image**; non-commercial) | black-forest-labs/FLUX.2-dev-NVFP4 | **sglang-diffusion** | solo |
 | `flux.2-dev.yaml` | FLUX.2-dev (**serves image**; gated, non-commercial; takes the whole node) | black-forest-labs/FLUX.2-dev | **vllm-omni** | solo |
-| `flux.2-klein-4b.yaml` | FLUX.2-klein-4B (**serves image**) | black-forest-labs/FLUX.2-klein-4B | **sglang-diffusion**, **vllm-omni** | solo |
-| `flux.2-klein-9b.yaml` | FLUX.2-klein-9B (**serves image**; gated, non-commercial) | black-forest-labs/FLUX.2-klein-9B | **sglang-diffusion**, **vllm-omni** | solo |
+| `flux.2-klein-4b.yaml` | FLUX.2-klein-4B (**serves image**; three LoRAs) | black-forest-labs/FLUX.2-klein-4B | **sglang-diffusion**, **vllm-omni** | solo |
+| `flux.2-klein-9b.yaml` | FLUX.2-klein-9B (**serves image**; gated, non-commercial; four LoRAs on SGLang Diffusion) | black-forest-labs/FLUX.2-klein-9B | **sglang-diffusion**, **vllm-omni** | solo |
 | `gemma4-12b-abliterated-nvfp4.yaml` | Gemma4-12B-Abliterated-NVFP4 (AEON-7) | AEON-7/Gemma-4-12B-it-AEON-Abliterated-K4-NVFP4 | vllm | solo |
 | `gemma4-12b-nvfp4-unsloth.yaml` | Gemma4-12B-NVFP4 (Unsloth) | unsloth/gemma-4-12b-it-NVFP4 | vllm | solo |
 | `gemma4-26b-a4b-nvfp4-nodraft.yaml` | Gemma4-26B-A4B-NVFP4 (no draft model, fixed KV) | nvidia/Gemma-4-26B-A4B-NVFP4 | vllm | solo |
@@ -236,7 +236,7 @@ download, and its terms are Apple's.
 | `nemotron-3.5-super-vl-nvfp4.yaml` | Nemotron-3.5-Super-VL-NVFP4 | nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4 | vllm | any |
 | `nemotron-3.5-transcribe-nvfp4.yaml` | Nemotron 3.5 Transcribe NVFP4 (**serves transcription**) | nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-NVFP4 | vllm | solo |
 | `openai-gpt-oss-120b.yaml` | OpenAI-GPT-OSS-120B | openai/gpt-oss-120b | vllm | solo |
-| `qwen-image-2512.yaml` | Qwen-Image-2512 (**serves image**) | Qwen/Qwen-Image-2512 | **sglang-diffusion**, **vllm-omni** | solo |
+| `qwen-image-2512.yaml` | Qwen-Image-2512 (**serves image**; three LoRAs on SGLang Diffusion) | Qwen/Qwen-Image-2512 | **sglang-diffusion**, **vllm-omni** | solo |
 | `qwen-image-nvfp4.yaml` | Qwen-Image-NVFP4 (**serves image**; NVIDIA Open Model Agreement) | nvidia/Qwen-Image-NVFP4 | **sglang-diffusion** | solo |
 | `qwen2.5-0.5b-instruct-gguf.yaml` | Qwen2.5-0.5B-Instruct (GGUF, llama.cpp) | Qwen/Qwen2.5-0.5B-Instruct-GGUF | **llama-cpp** | solo |
 | `qwen3-asr-1.7b.yaml` | Qwen3-ASR 1.7B (**serves transcription**) | Qwen/Qwen3-ASR-1.7B | vllm | solo |
@@ -271,7 +271,7 @@ download, and its terms are Apple's.
 | `wan2.2-t2v-a14b.yaml` | Wan2.2-T2V-A14B (**serves video**) | Wan-AI/Wan2.2-T2V-A14B-Diffusers | **sglang-diffusion**, **vllm-omni** | solo |
 | `wan2.2-ti2v-5b.yaml` | Wan2.2-TI2V-5B (**serves video**) | Wan-AI/Wan2.2-TI2V-5B-Diffusers | **vllm-omni**, **sglang-diffusion** | solo |
 | `whisper-large-v3-turbo.yaml` | Whisper large-v3-turbo (**serves transcription**) | openai/whisper-large-v3-turbo | vllm | solo |
-| `z-image-turbo.yaml` | Z-Image-Turbo (**serves image**) | Tongyi-MAI/Z-Image-Turbo | **sglang-diffusion**, **vllm-omni** | solo |
+| `z-image-turbo.yaml` | Z-Image-Turbo (**serves image**; four LoRAs on SGLang Diffusion) | Tongyi-MAI/Z-Image-Turbo | **sglang-diffusion**, **vllm-omni** | solo |
 
 Two upstream names repeat (`Qwen3.5-397B-INT4-Autoround`, `Qwen36-35B-A3B`).
 They are kept verbatim; the path is what identifies a recipe here, and the

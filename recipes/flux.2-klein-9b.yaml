@@ -23,7 +23,8 @@ description: >-
   FLUX.2 klein 9B in BF16 on one DGX Spark, through the OpenAI images API:
   text to image and image editing in four steps. A 1024x1024 picture in about
   4 s warm and about 20 GB of GPU memory on SGLang Diffusion; also runs on
-  vLLM-Omni, in about 38 GB. Gated repository, FLUX Non-Commercial License.
+  vLLM-Omni, in about 38 GB. Four style LoRAs on SGLang Diffusion. Gated
+  repository, FLUX Non-Commercial License.
 
 serves: image
 
@@ -47,7 +48,11 @@ engines:
     # used): the 42 GB of the node in use while a benchmark drew pictures,
     # less the 4 the host itself holds. Not the 20 GB of GPU memory measured
     # below: this engine keeps part of the model in host memory.
-    memory_gib: 38
+    #
+    # WITH A LORA SET IT IS 54, and that is the figure written: 58 GiB of the
+    # node in use, less the same 4, where the run read 40 before the first
+    # LoRA (2026-12-29). GPU memory stayed at 20 GB.
+    memory_gib: 54
     # The name clients send as `model`: the repository id, on both engines.
     args: --served-model-name black-forest-labs/FLUX.2-klein-9B
   vllm-omni:
@@ -75,3 +80,41 @@ engines:
 #
 # No mods, for the reason flux.2-klein-4b.yaml gives: the page cache has to
 # be dropped before a start that follows a download.
+
+# LORAS, ON SGLANG DIFFUSION ONLY. Four styles, all Apache-2.0, each tried on
+# both engines on one DGX Spark, 2026-12-29, 1024x1024 at four steps, every
+# picture looked at.
+#   - On SGLang Diffusion each is plainly its own, and the plain picture comes
+#     back when the LoRA is ended. 4.4 s a picture with or without one, 5.4 s
+#     the first after a change.
+#   - The first `set_lora` of a run took 140 s and the node went from 40 to
+#     58 GiB; each change after it took 2 to 3 s and no more memory.
+#   - vLLM-Omni 0.34.0 fails the request with all four ("expected target
+#     modules ..."), so `engines` keeps them from a run on it.
+#   - SGLang Diffusion is told which to use by a call and keeps it until the
+#     next (POST /v1/set_lora, POST /v1/unmerge_lora_weights); a run gives the
+#     call for each in its `use`. The `trigger` goes in the prompt.
+#   - Three of the files are named with spaces and brackets, which a
+#     spark-pulse up to 2.19.0 refuses in `file`; `engines` needs a newer one
+#     as well.
+loras:
+  - name: arcane
+    repo: DeverStyle/Flux.2-Klein-Loras
+    file: dever_arcane_f2k_9b (arcane_visual_style).safetensors
+    trigger: arcane_visual_style
+    engines: [sglang-diffusion]
+  - name: blueprint
+    repo: DeverStyle/Flux.2-Klein-Loras
+    file: dever_blueprint_wireframe_f2k_9b (dvr_wf_style).safetensors
+    trigger: dvr_wf_style
+    engines: [sglang-diffusion]
+  - name: splatter
+    repo: DeverStyle/Flux.2-Klein-Loras
+    file: dever_orange_splatter_illustration_f2k_9b (dvr_osi_style).safetensors
+    trigger: dvr_osi_style
+    engines: [sglang-diffusion]
+  - name: filmstill
+    repo: artificialguybr/CINEMATIC-FILMSTILL-REDMOND-FLUXKLEIN9B
+    file: "[FLUX.2.Klein]FilmStill_Redmond.safetensors"
+    trigger: Cinematic, Film Still.
+    engines: [sglang-diffusion]

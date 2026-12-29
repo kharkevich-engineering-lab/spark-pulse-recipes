@@ -206,8 +206,8 @@ download, and its terms are Apple's.
 | `flux.1-dev.yaml` | FLUX.1-dev (**serves image**; gated, non-commercial) | black-forest-labs/FLUX.1-dev | **sglang-diffusion**, **vllm-omni** | solo |
 | `flux.2-dev-nvfp4.yaml` | FLUX.2-dev-NVFP4 (**serves image**; non-commercial) | black-forest-labs/FLUX.2-dev-NVFP4 | **sglang-diffusion** | solo |
 | `flux.2-dev.yaml` | FLUX.2-dev (**serves image**; gated, non-commercial; takes the whole node) | black-forest-labs/FLUX.2-dev | **vllm-omni** | solo |
-| `flux.2-klein-4b.yaml` | FLUX.2-klein-4B (**serves image**) | black-forest-labs/FLUX.2-klein-4B | **sglang-diffusion**, **vllm-omni** | solo |
-| `flux.2-klein-9b.yaml` | FLUX.2-klein-9B (**serves image**; gated, non-commercial) | black-forest-labs/FLUX.2-klein-9B | **sglang-diffusion**, **vllm-omni** | solo |
+| `flux.2-klein-4b.yaml` | FLUX.2-klein-4B (**serves image**; three LoRAs) | black-forest-labs/FLUX.2-klein-4B | **sglang-diffusion**, **vllm-omni** | solo |
+| `flux.2-klein-9b.yaml` | FLUX.2-klein-9B (**serves image**; gated, non-commercial; four LoRAs on SGLang Diffusion) | black-forest-labs/FLUX.2-klein-9B | **sglang-diffusion**, **vllm-omni** | solo |
 | `gemma4-12b-abliterated-nvfp4.yaml` | Gemma4-12B-Abliterated-NVFP4 (AEON-7) | AEON-7/Gemma-4-12B-it-AEON-Abliterated-K4-NVFP4 | vllm | solo |
 | `gemma4-12b-nvfp4-unsloth.yaml` | Gemma4-12B-NVFP4 (Unsloth) | unsloth/gemma-4-12b-it-NVFP4 | vllm | solo |
 | `gemma4-26b-a4b-nvfp4-nodraft.yaml` | Gemma4-26B-A4B-NVFP4 (no draft model, fixed KV) | nvidia/Gemma-4-26B-A4B-NVFP4 | vllm | solo |

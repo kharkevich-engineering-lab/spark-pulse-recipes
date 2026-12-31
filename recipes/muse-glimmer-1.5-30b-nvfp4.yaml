@@ -1,0 +1,70 @@
+# New recipe, not an upstream import.
+# https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-NVFP4
+# Engine commands follow Meta's "Running Muse Glimmer 1.5" guide:
+# https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/blob/main/GETTING_STARTED.md
+# The perception encoder is bundled in this checkpoint (1,159 tensors:
+# model.vision_tower.*, plus the adapter and projection), not a separate
+# repository — there is nothing to download for it and no flag for it.
+recipe_version: "2"
+name: Muse-Glimmer-1.5-30B-NVFP4
+model: meta-models/Muse-Glimmer-1.5-30B-NVFP4
+description: >-
+  Meta's Muse Glimmer 1.5, a 30B dense multimodal model (text, image and video
+  in, text out) with a 1M+ token context and a ~1.8B perception encoder, in
+  NVFP4 with the DFlash-2 drafter. tp=2 on two DGX Sparks, or tp=1 on one.
+
+engine: vllm
+
+constraints:
+  solo_only: false
+  cluster_only: false
+
+params:
+  port: 8000
+  host: 0.0.0.0
+  tensor_parallel: 2
+  gpu_memory_utilization: 0.8
+  max_model_len: 1000000
+  max_num_seqs: 8
+
+engines:
+  vllm:
+    image: vllm-node
+    args: >-
+      --skip-mm-profiling --kv-cache-dtype auto --enable-prefix-caching
+      --speculative-config '{{"method":"dflash","model":"meta-models/Muse-Glimmer-1.5-30B-NVFP4-assistant","num_speculative_tokens":15,"draft_tensor_parallel_size":{tensor_parallel}}}'
+  # vLLM only: the DFlash-2 speculative config is a vLLM --speculative-config
+  # method and the assistant checkpoint it names is not part of the model
+  # download. SGLang support is a draft PR upstream (sglang#59492), so no
+  # SGLang block: an unverified claim would be worse than an absent one.
+
+# One shape, two ways: tp=2 on two Sparks (the default below) or tp=1 on one,
+# exactly the qwen3.8-27b-nvfp4-dflash2.yaml shape. The drafter is sharded to
+# the target's tp via draft_tensor_parallel_size, which is why it is a
+# {tensor_parallel} placeholder and not a literal.
+#
+# Unverified: this recipe has not been run. Every flag above comes from Meta's
+# guide or from the GB10 notes in the gemma4-26b-a4b-nvfp4-nodraft.yaml recipe
+# (--skip-mm-profiling). Notably: the 1M context, the drafter and image/video
+# input are unproven here; a first run should check all three.
+#
+# Why these numbers, to be checked on the first run:
+# - --kv-cache-dtype auto is the guide's BF16 default; the NVFP4-global-KV
+#   alternative (nvfp4_swa_fp8) is for Blackwell + flashinfer-cubin and is
+#   left out deliberately until one is measured.
+# - --skip-mm-profiling: on a GB10 vLLM otherwise profiles the vision encoder
+#   at its maximum feature size during start-up and takes all of the node's
+#   unified memory, whatever gpu_memory_utilization says.
+# - --enable-prefix-caching matches the repo's default serving shape; it is
+#   not from the guide.
+# - max_model_len 1000000 is the advertised 1M+ context, not a measured one.
+# - max_num_seqs 8, as on the Gemma4 26B NVFP4 recipe on one Spark.
+# - gpu_memory_utilization 0.8 is the repo's one-node default; a two-node run
+#   holds half of the weights per node, so it is expected to be comfortable
+#   below the same fraction.
+# - Reasoning effort (default xhigh) and the recommended sampling (temperature
+#   1.0, top_p 0.95, top_k 64, carried by the checkpoint's generation_config)
+#   are request-side settings, not server flags, so they are not here.
+# - If long high-resolution videos hit vLLM's decode-byte cap, set
+#   VLLM_MAX_MEDIA_REQUEST_DECODE_BYTES=0 in the env — deliberately not set
+#   here so the default cap stays in force.
